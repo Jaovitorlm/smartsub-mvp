@@ -1,0 +1,89 @@
+/**
+ * Teste de sistema (ponta a ponta), caixa-preta: percorre o fluxo principal como um usuário real.
+ * Casos de teste derivados dos casos de uso UC01, UC03, UC04/UC05, UC08, UC11/US06 e UC13.
+ */
+import { expect, test } from "@playwright/test";
+import path from "node:path";
+
+const email = `e2e-${Date.now()}@exemplo.com`;
+const senha = "Teste1234";
+
+test.describe.configure({ mode: "serial" });
+
+test("UC01: criar conta exige consentimento e leva ao modo acessível", async ({ page }) => {
+  await page.goto("/criar-conta");
+  await page.getByLabel("Seu nome").fill("Henrique");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill(senha);
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByRole("alert")).toContainText("termos de uso");
+
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page).toHaveURL(/boas-vindas/);
+  await expect(page.getByText("Texto ampliado")).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page).toHaveURL(/adicionar/);
+});
+
+test("fluxo completo: cadastro manual, fatura, painel, cancelamento e exclusão", async ({ page }) => {
+  // UC02: entrar
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill(senha);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByTestId("painel-vazio")).toBeVisible();
+
+  // UC03: cadastro manual pelo catálogo
+  await page.goto("/adicionar/manual");
+  await page.getByRole("button", { name: "Netflix" }).click();
+  await expect(page.getByLabel("Valor (R$)")).toHaveValue("51,90");
+  await page.getByRole("button", { name: "Salvar assinatura" }).click();
+  await expect(page).toHaveURL(/\?salvo=1/);
+  await expect(page.getByTestId("total-mensal")).toContainText("R$ 51,90");
+
+  // UC03 3b: duplicada pede confirmação
+  await page.goto("/adicionar/manual");
+  await page.getByRole("button", { name: "Netflix" }).click();
+  await page.getByRole("button", { name: "Salvar assinatura" }).click();
+  await expect(page.getByRole("alert")).toContainText("Você já acompanha");
+  await page.goto("/");
+
+  // UC04/UC05: importar fatura (PDF com texto)
+  await page.goto("/adicionar/fatura");
+  await page.getByTestId("arquivo-fatura").setInputFiles(path.join(__dirname, "..", "fixtures", "fatura-exemplo.pdf"));
+  await expect(page.getByTestId("resumo-leitura")).toContainText("Já cadastradas: Netflix");
+  const candidatos = page.getByTestId("candidato");
+  await expect(candidatos).toHaveCount(5); // YouTube, Canva, Smart Fit, iCloud+, Spotify
+  await expect(page.getByText("Compras avulsas ignoradas: 3")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Incluir Smart Fit" }).uncheck();
+  await page.getByRole("button", { name: "Salvar 4 assinaturas" }).click();
+  await expect(page).toHaveURL(/\?salvo=1/);
+
+  // UC08: painel com total e ordenação
+  await expect(page.getByTestId("item-assinatura")).toHaveCount(5);
+  await expect(page.getByTestId("total-mensal")).toContainText("R$ 143,60"); // 51,90 + 26,90 + 35,00 + 5,90 + 23,90
+  await page.getByRole("link", { name: "Maior valor" }).click();
+  await expect(page.getByTestId("item-assinatura").first()).toContainText("Netflix");
+
+  // UC11 / US06: como cancelar → confirmar cancelamento → economia
+  await page.getByTestId("item-assinatura").filter({ hasText: "YouTube Premium" }).click();
+  await expect(page.getByTestId("ir-para-cancelamento")).toHaveAttribute("href", "https://www.youtube.com/paid_memberships");
+  await expect(page.getByText("O SmartSub não cancela por você")).toBeVisible();
+  await page.getByTestId("ja-cancelei").click();
+  await page.getByTestId("confirmar-cancelamento").click();
+  await expect(page).toHaveURL(/relatorios/);
+  await expect(page.getByTestId("economia-anual")).toContainText("R$ 322,80");
+
+  // UC13: excluir conta e dados (limpa o usuário de teste)
+  await page.goto("/perfil");
+  await page.getByRole("button", { name: "Excluir conta e dados" }).click();
+  await page.getByLabel("Digite EXCLUIR para confirmar").fill("EXCLUIR");
+  await page.getByRole("button", { name: "Excluir definitivamente" }).click();
+  await expect(page).toHaveURL(/entrar\?excluida=1/);
+});
+
+test("rotas protegidas redirecionam para o login", async ({ page }) => {
+  await page.goto("/relatorios");
+  await expect(page).toHaveURL(/entrar\?proximo=%2Frelatorios/);
+});

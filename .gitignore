@@ -1,0 +1,34 @@
+# dependências
+/node_modules
+/.pnp
+.pnp.*
+
+# build
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# gerados
+/public/vendor/
+/coverage/
+/test-results/
+/playwright-report/
+/playwright/.cache/
+/demo-video/
+
+# ambiente (segredos)
+.env
+.env*.local
+.vercel
+
+# sistema
+.DS_Store
+Thumbs.db
+*.pem
+npm-debug.log*
+
+# credenciais locais
+SBPassword.txt
+*.secret

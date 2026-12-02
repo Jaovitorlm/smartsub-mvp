@@ -1,0 +1,90 @@
+# Pipeline de CI/CD do SmartSub
+# A cada push/PR: análise estática (lint + tipos) → testes de unidade e integração (com cobertura) → build.
+# No main, se tudo passar: deploy em produção na Vercel → testes ponta a ponta contra o ambiente publicado.
+# "Não existe CI/CD sem teste automatizado": nenhuma etapa de deploy roda se os testes falharem.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualidade:
+    name: Lint, tipos, testes e build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Análise estática (ESLint)
+        run: npm run lint
+      - name: Checagem de tipos (TypeScript)
+        run: npm run typecheck
+      - name: Testes de unidade e integração (Vitest) com cobertura
+        run: npm run test:coverage
+      - name: Build de produção
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cobertura
+          path: coverage/
+          retention-days: 14
+
+  deploy:
+    name: Deploy em produção (Vercel)
+    needs: qualidade
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: producao
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm i -g vercel@latest
+      - run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - run: vercel build --prod --token="$VERCEL_TOKEN"
+      - id: deploy
+        run: echo "url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")" >> "$GITHUB_OUTPUT"
+
+  e2e:
+    name: Testes ponta a ponta (Playwright) em produção
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Playwright
+        run: npx playwright test --project=e2e
+        env:
+          E2E_BASE_URL: ${{ secrets.E2E_BASE_URL || needs.deploy.outputs.url }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relatorio-playwright
+          path: playwright-report/
+          retention-days: 14

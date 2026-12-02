@@ -1,0 +1,148 @@
+import { type DataISO, diaDoMes, diferencaEmDias, ehDataValida, somarMeses } from "./datas";
+import type { Centavos } from "./dinheiro";
+import { ErroDeValidacao } from "./erros";
+
+export type Periodicidade = "mensal" | "anual";
+/** ativa: acompanhada; cancelada: o usuário cancelou no provedor pelo atalho do app; encerrada: só deixou de acompanhar. */
+export type SituacaoAssinatura = "ativa" | "cancelada" | "encerrada";
+
+export const ANTECEDENCIAS_PERMITIDAS = [1, 2, 3, 7] as const;
+export const ANTECEDENCIA_PADRAO = 2; // 48 horas (US05)
+
+export interface DadosAssinatura {
+  id: string;
+  usuarioId: string;
+  servicoId: string | null;
+  nome: string;
+  categoriaId: string;
+  valorCentavos: Centavos;
+  periodicidade: Periodicidade;
+  /** Data da primeira cobrança conhecida. As próximas são derivadas dela (atributo derivado do modelo ER). */
+  dataInicio: DataISO;
+  antecedenciaAlertaDias: number;
+  situacao: SituacaoAssinatura;
+  encerradaEm: DataISO | null;
+  criadaEm?: string;
+}
+
+export type NovaAssinatura = Omit<DadosAssinatura, "id" | "situacao" | "encerradaEm" | "criadaEm">;
+
+/**
+ * Entidade central do modelo: o contrato recorrente que o usuário acompanha.
+ * Concentra as regras de cobrança, custo e alerta.
+ */
+export class Assinatura {
+  private constructor(private dados: DadosAssinatura) {}
+
+  /** Cria uma assinatura nova, validando as regras de cadastro (UC03 passo 3). */
+  static criar(id: string, nova: NovaAssinatura): Assinatura {
+    const a = new Assinatura({ ...nova, id, nome: nova.nome.trim(), situacao: "ativa", encerradaEm: null });
+    a.validar();
+    return a;
+  }
+
+  /** Reconstrói a partir do banco (sem revalidar). */
+  static restaurar(dados: DadosAssinatura): Assinatura {
+    return new Assinatura({ ...dados });
+  }
+
+  get id() { return this.dados.id; }
+  get usuarioId() { return this.dados.usuarioId; }
+  get servicoId() { return this.dados.servicoId; }
+  get nome() { return this.dados.nome; }
+  get categoriaId() { return this.dados.categoriaId; }
+  get valorCentavos() { return this.dados.valorCentavos; }
+  get periodicidade() { return this.dados.periodicidade; }
+  get dataInicio() { return this.dados.dataInicio; }
+  get antecedenciaAlertaDias() { return this.dados.antecedenciaAlertaDias; }
+  get situacao() { return this.dados.situacao; }
+  get encerradaEm() { return this.dados.encerradaEm; }
+  get estaAtiva() { return this.dados.situacao === "ativa"; }
+
+  paraDados(): DadosAssinatura {
+    return { ...this.dados };
+  }
+
+  validar(): void {
+    const d = this.dados;
+    if (!d.nome || d.nome.length < 2) throw new ErroDeValidacao("Informe o nome do serviço.", "nome");
+    if (d.nome.length > 80) throw new ErroDeValidacao("O nome do serviço deve ter no máximo 80 caracteres.", "nome");
+    if (!Number.isInteger(d.valorCentavos) || d.valorCentavos <= 0) throw new ErroDeValidacao("Informe um valor maior que zero.", "valor");
+    if (d.valorCentavos > 10_000_000) throw new ErroDeValidacao("Valor acima do limite (R$ 100.000,00).", "valor");
+    if (d.periodicidade !== "mensal" && d.periodicidade !== "anual") throw new ErroDeValidacao("Periodicidade deve ser mensal ou anual.", "periodicidade");
+    if (!ehDataValida(d.dataInicio)) throw new ErroDeValidacao("Informe uma data de cobrança válida.", "dataInicio");
+    if (!(ANTECEDENCIAS_PERMITIDAS as readonly number[]).includes(d.antecedenciaAlertaDias)) throw new ErroDeValidacao("Antecedência do alerta inválida.", "antecedencia");
+    if (!d.categoriaId) throw new ErroDeValidacao("Escolha uma categoria.", "categoria");
+  }
+
+  /** Data da próxima cobrança a partir de hoje (inclusive). Regra de negócio do UC10. */
+  proximaCobranca(hoje: DataISO): DataISO {
+    const passo = this.dados.periodicidade === "anual" ? 12 : 1;
+    const diaRef = diaDoMes(this.dados.dataInicio);
+    if (diferencaEmDias(hoje, this.dados.dataInicio) >= 0) return this.dados.dataInicio;
+    // Pula direto para perto de hoje e ajusta, em vez de iterar mês a mês desde o início.
+    const [ai, mi] = this.dados.dataInicio.split("-").map(Number);
+    const [ah, mh] = hoje.split("-").map(Number);
+    let n = Math.max(0, Math.floor(((ah - ai) * 12 + (mh - mi)) / passo) - 1);
+    let data = somarMeses(this.dados.dataInicio, n * passo, diaRef);
+    while (diferencaEmDias(hoje, data) < 0) {
+      n += 1;
+      data = somarMeses(this.dados.dataInicio, n * passo, diaRef);
+    }
+    return data;
+  }
+
+  diasAteCobranca(hoje: DataISO): number {
+    return diferencaEmDias(hoje, this.proximaCobranca(hoje));
+  }
+
+  /** Custo equivalente por mês (assinatura anual é dividida por 12). */
+  custoMensal(): Centavos {
+    return this.dados.periodicidade === "anual" ? Math.round(this.dados.valorCentavos / 12) : this.dados.valorCentavos;
+  }
+
+  custoAnual(): Centavos {
+    return this.dados.periodicidade === "anual" ? this.dados.valorCentavos : this.dados.valorCentavos * 12;
+  }
+
+  /** Está dentro da janela de aviso configurada? (US05) */
+  deveAlertar(hoje: DataISO): boolean {
+    if (!this.estaAtiva) return false;
+    const dias = this.diasAteCobranca(hoje);
+    return dias >= 0 && dias <= this.dados.antecedenciaAlertaDias;
+  }
+
+  /** UC06: aplica alterações e revalida. */
+  editar(alteracoes: Partial<Pick<DadosAssinatura, "nome" | "valorCentavos" | "periodicidade" | "dataInicio" | "categoriaId" | "antecedenciaAlertaDias">>): void {
+    if (!this.estaAtiva) throw new ErroDeValidacao("Só é possível editar assinaturas ativas.");
+    const anterior = this.dados;
+    // Campos não informados (undefined) mantêm o valor atual.
+    const definidas = Object.fromEntries(Object.entries(alteracoes).filter(([, v]) => v !== undefined));
+    this.dados = { ...this.dados, ...definidas, nome: (alteracoes.nome ?? this.dados.nome).trim() };
+    try {
+      this.validar();
+    } catch (e) {
+      this.dados = anterior;
+      throw e;
+    }
+  }
+
+  /** UC07: deixa de acompanhar (não cancela no provedor). */
+  encerrarAcompanhamento(hoje: DataISO): void {
+    if (!this.estaAtiva) throw new ErroDeValidacao("Esta assinatura já não está sendo acompanhada.");
+    this.dados = { ...this.dados, situacao: "encerrada", encerradaEm: hoje };
+  }
+
+  /** US06: o usuário confirmou que cancelou no canal oficial; o valor passa a contar como economia. */
+  marcarComoCancelada(hoje: DataISO): void {
+    if (!this.estaAtiva) throw new ErroDeValidacao("Esta assinatura já não está ativa.");
+    this.dados = { ...this.dados, situacao: "cancelada", encerradaEm: hoje };
+  }
+
+  /** Mensagem do alerta (US05): serviço, valor e a pergunta "manter ou cancelar?". */
+  mensagemDeAlerta(hoje: DataISO, valorFormatado: string): string {
+    const dias = this.diasAteCobranca(hoje);
+    const quando = dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `em ${dias} dias`;
+    return `${this.nome} renova ${quando} (${valorFormatado}). Deseja manter ou cancelar?`;
+  }
+}
