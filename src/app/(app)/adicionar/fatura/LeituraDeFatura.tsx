@@ -61,7 +61,7 @@ export function LeituraDeFatura({ categorias, tiles }: { categorias: Categoria[]
       <div className="stack">
         <p className="muted" style={{ margin: 0, lineHeight: 1.45 }}>Envie a fatura do cartão: foto da lista de lançamentos ou o PDF que o banco disponibiliza.</p>
         <label className="drop">
-          <span className="opt ic" style={{ width: 56, height: 56, borderRadius: 16 }}><Icone nome="scan" tamanho={28} /></span>
+          <span className="icone-caixa lg" aria-hidden="true"><Icone nome="scan" tamanho={28} /></span>
           <b>Tirar foto ou escolher arquivo</b>
           <span className="muted" style={{ fontSize: ".85em" }}>PNG, JPG ou PDF · até 15 MB</span>
           <input ref={inputRef} type="file" accept="image/*,application/pdf" className="sr-only" data-testid="arquivo-fatura" onChange={(e) => e.target.files?.[0] && processar(e.target.files[0])} />

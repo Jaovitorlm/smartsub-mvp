@@ -101,7 +101,7 @@ export function AtivarAvisos({ chavePublica }: { chavePublica: string }) {
   };
   return (
     <div className="setting" style={{ flexWrap: "wrap" }}>
-      <span className="opt ic" style={{ width: 40, height: 40, borderRadius: 12, padding: 0 }}><Icone nome="bell" /></span>
+      <span className="icone-caixa" aria-hidden="true"><Icone nome="bell" /></span>
       <div className="t"><b>Notificações {estado === "ativo" ? <span className="badge ok">ativas</span> : null}</b><span>{textos[estado]}</span></div>
       {estado === "inativo" && <button className="btn primary" onClick={ativar} disabled={pendente}>Ativar</button>}
       {estado === "ativo" && <button className="btn soft" onClick={desativar} disabled={pendente}>Desativar</button>}
