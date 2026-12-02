@@ -1,0 +1,29 @@
+/**
+ * Regressão: fatura escolhida antes de a página terminar de carregar o JavaScript (celular lento)
+ * não pode se perder. Atrasa os scripts em 3 s e envia o PDF protegido logo no início.
+ */
+import { expect, test } from "@playwright/test";
+import path from "node:path";
+test("UC04: fatura escolhida antes de a página carregar continua sendo lida", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/criar-conta");
+  await page.getByLabel("Seu nome").fill("Teste");
+  await page.getByLabel("E-mail").fill(`e2e-${Date.now()}@exemplo.com`);
+  await page.getByLabel("Senha").fill("Demo12345");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  try {
+    await page.route("**/_next/static/**/*.js", async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
+    await page.goto("/adicionar/fatura", { waitUntil: "commit" });
+    await page.getByTestId("arquivo-fatura").setInputFiles(path.join(__dirname, "..", "fixtures", "fatura-exemplo-senha.pdf"));
+    await expect(page.getByTestId("pedir-senha")).toBeVisible({ timeout: 30_000 });
+    await page.unroute("**/_next/static/**/*.js");
+  } finally {
+    await page.goto("/perfil");
+    await page.getByRole("button", { name: "Excluir conta e dados" }).click();
+    await page.getByLabel("Digite EXCLUIR para confirmar").fill("EXCLUIR");
+    await page.getByRole("button", { name: "Excluir definitivamente" }).click();
+    await expect(page).toHaveURL(/entrar\?excluida=1/);
+  }
+});

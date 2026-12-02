@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { importarFatura, lerFatura } from "@/app/acoes";
 import { Icone } from "@/components/icones";
 import { Privacidade, Tile } from "@/components/ui";
@@ -47,6 +47,14 @@ export function LeituraDeFatura({ categorias, tiles, limite }: { categorias: Cat
     }
     continuar({ arquivos, textos: [], pulados: [], i: 0 });
   }
+
+  // Arquivo escolhido antes de a página terminar de carregar (celular lento): o onChange ainda não existia
+  // e a escolha se perderia. Ao carregar, se já há arquivo no campo, segue com ele.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (el?.files?.length) queueMicrotask(() => escolher(el.files));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na montagem
+  }, []);
 
   /** Lê os arquivos um a um, no aparelho. Se um PDF pedir senha, pausa e pergunta; depois segue de onde parou. */
   async function continuar(fila: Fila, senha?: string) {
