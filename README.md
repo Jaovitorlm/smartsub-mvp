@@ -1,5 +1,6 @@
 # SmartSub: gestão de assinaturas (MVP)
-n[![CI/CD](https://github.com/Jaovitorlm/smartsub-mvp/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Jaovitorlm/smartsub-mvp/actions/workflows/ci-cd.yml)
+
+[![CI/CD](https://github.com/Jaovitorlm/smartsub-mvp/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Jaovitorlm/smartsub-mvp/actions/workflows/ci-cd.yml)
 
 PWA para organizar assinaturas digitais. O usuário vê quanto gasta por mês e por ano, importa assinaturas lendo a fatura do cartão (no próprio aparelho), recebe aviso no celular antes de cada renovação e é levado ao caminho oficial para cancelar.
 
