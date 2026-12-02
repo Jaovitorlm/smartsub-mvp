@@ -37,5 +37,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Não roda em arquivos estáticos, no service worker, no manifest nem na rotina agendada.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icones/|exemplos/|api/cron).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icones/|exemplos/|vendor/|icon.png|api/cron).*)"],
 };

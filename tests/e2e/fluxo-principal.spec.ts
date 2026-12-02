@@ -16,7 +16,7 @@ test("UC01: criar conta exige consentimento e leva ao modo acessível", async ({
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(senha);
   await page.getByRole("button", { name: "Criar conta" }).click();
-  await expect(page.getByRole("alert")).toContainText("termos de uso");
+  await expect(page.locator("p[role=alert]")).toContainText("termos de uso");
 
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Criar conta" }).click();
@@ -46,7 +46,7 @@ test("fluxo completo: cadastro manual, fatura, painel, cancelamento e exclusão"
   await page.goto("/adicionar/manual");
   await page.getByRole("button", { name: "Netflix" }).click();
   await page.getByRole("button", { name: "Salvar assinatura" }).click();
-  await expect(page.getByRole("alert")).toContainText("Você já acompanha");
+  await expect(page.locator("p[role=alert]")).toContainText("Você já acompanha");
   await page.goto("/");
 
   // UC04/UC05: importar fatura (PDF com texto)

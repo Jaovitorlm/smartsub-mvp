@@ -1,15 +1,16 @@
 "use client";
-import { useActionState } from "react";
+import { useFormulario } from "@/components/useFormulario";
+
 import { salvarServicoAdmin } from "@/app/acoes";
 import type { Categoria } from "@/domain/catalogo";
 
 type Inicial = { id: string; nome: string; categoriaId: string; preco: string; plano: string; url: string; passos: string; aliases: string; sigla: string; corFundo: string; corTexto: string };
 
 export function FormServico({ categorias, inicial }: { categorias: Categoria[]; inicial: Inicial | null }) {
-  const [estado, acao, pendente] = useActionState(salvarServicoAdmin, null);
+  const [estado, acao, pendente] = useFormulario(salvarServicoAdmin);
   const v = inicial ?? { id: "", nome: "", categoriaId: "outros", preco: "", plano: "", url: "", passos: "", aliases: "", sigla: "", corFundo: "#E3F0ED", corTexto: "#1F5F56" };
   return (
-    <form action={acao} className="fields" noValidate>
+    <form onSubmit={acao} className="fields" noValidate>
       <input type="hidden" name="id" value={v.id} />
       <div className="field full"><label htmlFor="a-nome">Nome</label><input id="a-nome" name="nome" defaultValue={v.nome} required /></div>
       <div className="field"><label htmlFor="a-cat">Categoria</label>

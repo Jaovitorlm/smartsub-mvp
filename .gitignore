@@ -32,3 +32,6 @@ npm-debug.log*
 # credenciais locais
 SBPassword.txt
 *.secret
+
+.vercel
+.env*

@@ -1,14 +1,15 @@
 "use client";
+import { useFormulario } from "@/components/useFormulario";
 import Link from "next/link";
-import { useActionState } from "react";
+
 import { entrar } from "@/app/acoes";
 import { Logo } from "@/components/icones";
 
 /** UC02: acessar a conta. */
 export function FormEntrar({ proximo, excluida }: { proximo: string; excluida: boolean }) {
-  const [estado, acao, pendente] = useActionState(entrar, null);
+  const [estado, acao, pendente] = useFormulario(entrar);
   return (
-    <form action={acao} className="stack" noValidate>
+    <form onSubmit={acao} className="stack" noValidate>
       <Logo tamanho={52} />
       <p className="lead">Suas assinaturas num só lugar, com aviso antes de cada cobrança.</p>
       {excluida && <p className="ok-msg" role="status">Sua conta e seus dados foram excluídos.</p>}

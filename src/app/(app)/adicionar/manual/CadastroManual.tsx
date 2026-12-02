@@ -1,5 +1,6 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useFormulario } from "@/components/useFormulario";
+import { useState } from "react";
 import { cadastrarAssinatura } from "@/app/acoes";
 import { Icone } from "@/components/icones";
 import { Tile } from "@/components/ui";
@@ -12,7 +13,7 @@ interface ServicoVM { id: string; nome: string; categoriaId: string; preco: stri
 export function CadastroManual({ servicos, categorias, hoje, antecedenciaPadrao }: { servicos: ServicoVM[]; categorias: Categoria[]; hoje: string; antecedenciaPadrao: number }) {
   const [escolhido, setEscolhido] = useState<ServicoVM | "outro" | null>(null);
   const [busca, setBusca] = useState("");
-  const [estado, acao, pendente] = useActionState(cadastrarAssinatura, null);
+  const [estado, acao, pendente] = useFormulario(cadastrarAssinatura);
 
   if (!escolhido) {
     const q = busca.trim().toLowerCase();
@@ -42,7 +43,7 @@ export function CadastroManual({ servicos, categorias, hoje, antecedenciaPadrao 
   const s = escolhido === "outro" ? null : escolhido;
   const duplicada = estado?.campo === "duplicada";
   return (
-    <form action={acao} className="stack" noValidate>
+    <form onSubmit={acao} className="stack" noValidate>
       <div className="dhead">
         {s ? <Tile tile={s.tile} tamanho="lg" /> : <span className="tile lg" style={{ background: "var(--teal-soft)", color: "var(--teal)" }}><Icone nome="pencil" tamanho={26} /></span>}
         {s?.plano && <small className="muted">Plano {s.plano} · preço de referência, confira</small>}

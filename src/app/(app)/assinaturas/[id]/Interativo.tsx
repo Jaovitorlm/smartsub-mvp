@@ -1,5 +1,6 @@
 "use client";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useFormulario } from "@/components/useFormulario";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { confirmarCancelamento, editarAssinatura, encerrarAcompanhamento, reportarLink } from "@/app/acoes";
 import type { InstrucoesDeCancelamento } from "@/application/CancelamentoService";
 import { Icone } from "@/components/icones";
@@ -101,9 +102,9 @@ export function CartaoCancelamento({ assinaturaId, nome, instrucoes }: { assinat
 
 /** UC06: editar assinatura. */
 export function FormEdicao(p: { id: string; valor: string; dataInicio: string; periodicidade: string; categoriaId: string; antecedencia: number; categorias: Categoria[] }) {
-  const [estado, acao, pendente] = useActionState(editarAssinatura, null);
+  const [estado, acao, pendente] = useFormulario(editarAssinatura);
   return (
-    <form action={acao} className="fields" noValidate>
+    <form onSubmit={acao} className="fields" noValidate>
       <input type="hidden" name="id" value={p.id} />
       <div className="field">
         <label htmlFor="e-valor">Valor (R$)</label>

@@ -1,16 +1,17 @@
 "use client";
+import { useFormulario } from "@/components/useFormulario";
 import Link from "next/link";
-import { useActionState } from "react";
+
 import { criarConta } from "@/app/acoes";
 import { Logo } from "@/components/icones";
 import { Privacidade } from "@/components/ui";
 
 /** UC01 / US01: criar conta só com nome, e-mail e senha, com consentimento explícito (LGPD). */
 export default function PaginaCriarConta() {
-  const [estado, acao, pendente] = useActionState(criarConta, null);
+  const [estado, acao, pendente] = useFormulario(criarConta);
   const erroEm = (c: string) => estado?.campo === c;
   return (
-    <form action={acao} className="stack" noValidate>
+    <form onSubmit={acao} className="stack" noValidate>
       <Logo tamanho={48} />
       <p className="lead">Crie sua conta. Não pedimos CPF, cartão nem senha de banco.</p>
       <div className="field">
