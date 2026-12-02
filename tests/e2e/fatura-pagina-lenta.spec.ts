@@ -14,12 +14,14 @@ test("UC04: fatura escolhida antes de a página carregar continua sendo lida", a
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   try {
-    await page.route("**/_next/static/**/*.js", async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
+    // Segura os scripts até 3 s a partir de agora (uma janela só, para o atraso não somar entre arquivos).
+    const libera = Date.now() + 3000;
+    await page.route("**/_next/static/**/*.js", async (r) => { await new Promise((ok) => setTimeout(ok, Math.max(0, libera - Date.now()))); await r.continue(); });
     await page.goto("/adicionar/fatura", { waitUntil: "commit" });
     await page.getByTestId("arquivo-fatura").setInputFiles(path.join(__dirname, "..", "fixtures", "fatura-exemplo-senha.pdf"));
     await expect(page.getByTestId("pedir-senha")).toBeVisible({ timeout: 30_000 });
-    await page.unroute("**/_next/static/**/*.js");
   } finally {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await page.goto("/perfil");
     await page.getByRole("button", { name: "Excluir conta e dados" }).click();
     await page.getByLabel("Digite EXCLUIR para confirmar").fill("EXCLUIR");
