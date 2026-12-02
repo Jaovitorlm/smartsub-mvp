@@ -97,6 +97,27 @@ test("fluxo completo: cadastro manual, fatura, painel, cancelamento e exclusão"
   await expect(page.getByTestId("incluidos")).toContainText("Inclui Disney+");
   await expect(page.getByText(/grátis até/)).toBeVisible();
 
+  // Extra ligado à principal: Canais Globo (mensal) é extra do Amazon Prime (anual).
+  await page.goto("/adicionar/manual");
+  await page.getByRole("button", { name: "Amazon Prime", exact: true }).click();
+  await page.getByLabel("Valor (R$)").fill("166,80");
+  await page.getByLabel("Cobrança", { exact: true }).selectOption("anual");
+  await page.getByRole("button", { name: "Salvar assinatura" }).click();
+  await expect(page).toHaveURL(/salvo=1/);
+  await page.goto("/adicionar/manual");
+  await page.getByRole("button", { name: "Canais Globo", exact: true }).click();
+  await expect(page.getByLabel("É um extra de (opcional)")).toHaveText(/Amazon Prime/);
+  await expect(page.getByLabel("É um extra de (opcional)").locator("option:checked")).toHaveText("Amazon Prime");
+  await page.getByRole("button", { name: "Salvar assinatura" }).click();
+  await expect(page).toHaveURL(/salvo=1/);
+  await expect(page.getByTestId("item-assinatura").filter({ hasText: "Canais Globo" })).toContainText("extra do Amazon Prime");
+  await page.getByTestId("item-assinatura").filter({ hasText: "Amazon Prime" }).first().click();
+  await expect(page.getByTestId("extras")).toContainText("Canais Globo");
+  await page.getByTestId("ja-cancelei").click();
+  await expect(page.getByTestId("aviso-extras")).toContainText("Canais Globo");
+  await page.getByTestId("confirmar-cancelamento").click();
+  await expect(page.getByText(/junto com 1 extra que dependia dela/)).toBeVisible();
+
   // Onde mais procurar: lembrete de cartões (fica só no aparelho) e lojas oficiais
   await page.goto("/adicionar/onde-procurar");
   await expect(page.getByTestId("lugares").getByRole("listitem")).toHaveCount(7);

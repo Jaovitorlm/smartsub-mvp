@@ -27,6 +27,11 @@ export interface DadosAssinatura {
   incluidos?: string[];
   /** Ainda no período grátis: a primeira cobrança é em dataInicio. Até lá não entra no total. */
   periodoGratuito?: boolean;
+  /**
+   * Extra cobrado à parte que depende de outra assinatura (ex.: Canais Globo é extra do Amazon Prime).
+   * Guarda o id da assinatura principal. Se a principal for cancelada, o extra deixa de funcionar.
+   */
+  extraDe?: string | null;
 }
 
 const MAX_INCLUIDOS = 8;
@@ -52,7 +57,7 @@ export class Assinatura {
   static criar(id: string, nova: NovaAssinatura): Assinatura {
     const a = new Assinatura({
       ...nova, id, nome: nova.nome.trim(), situacao: "ativa", encerradaEm: null,
-      incluidos: normalizarIncluidos(nova.incluidos), periodoGratuito: nova.periodoGratuito ?? false,
+      incluidos: normalizarIncluidos(nova.incluidos), periodoGratuito: nova.periodoGratuito ?? false, extraDe: nova.extraDe ?? null,
     });
     a.validar();
     return a;
@@ -77,6 +82,24 @@ export class Assinatura {
   get estaAtiva() { return this.dados.situacao === "ativa"; }
   get incluidos() { return this.dados.incluidos ?? []; }
   get periodoGratuito() { return this.dados.periodoGratuito ?? false; }
+  get extraDe() { return this.dados.extraDe ?? null; }
+
+  /**
+   * Liga este extra a uma assinatura principal (um nível só: a principal não pode ser extra de outra,
+   * e uma assinatura que já tem extras não vira extra). Passe null para desligar.
+   */
+  vincularComoExtraDe(principal: Assinatura | null, extrasDesta: number): void {
+    if (!principal) {
+      this.dados = { ...this.dados, extraDe: null };
+      return;
+    }
+    if (principal.id === this.id) throw new ErroDeValidacao("Uma assinatura não pode ser extra dela mesma.", "extraDe");
+    if (principal.usuarioId !== this.usuarioId) throw new ErroDeValidacao("Assinatura principal não encontrada.", "extraDe");
+    if (!principal.estaAtiva) throw new ErroDeValidacao("A assinatura principal precisa estar ativa.", "extraDe");
+    if (principal.extraDe) throw new ErroDeValidacao(`${principal.nome} já é um extra. Escolha a assinatura principal.`, "extraDe");
+    if (extrasDesta > 0) throw new ErroDeValidacao(`${this.nome} tem extras ligados a ela e não pode virar extra.`, "extraDe");
+    this.dados = { ...this.dados, extraDe: principal.id };
+  }
 
   /** Ainda não houve cobrança: está no período grátis e a primeira cobrança é depois de hoje. */
   emPeriodoGratuito(hoje: DataISO): boolean {
@@ -167,7 +190,7 @@ export class Assinatura {
   /** UC07: deixa de acompanhar (não cancela no provedor). */
   encerrarAcompanhamento(hoje: DataISO): void {
     if (!this.estaAtiva) throw new ErroDeValidacao("Esta assinatura já não está sendo acompanhada.");
-    this.dados = { ...this.dados, situacao: "encerrada", encerradaEm: hoje };
+    this.dados = { ...this.dados, situacao: "encerrada", encerradaEm: hoje, extraDe: null };
   }
 
   /** US06: o usuário confirmou que cancelou no canal oficial; o valor passa a contar como economia. */

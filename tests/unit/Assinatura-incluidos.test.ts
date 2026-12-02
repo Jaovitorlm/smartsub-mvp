@@ -42,3 +42,11 @@ describe("Período grátis", () => {
     expect(a.incluidos).toEqual(["Disney+"]);
   });
 });
+
+describe("agruparExtras", () => {
+  it("coloca cada extra logo abaixo da principal, mantendo a ordem do resto", async () => {
+    const { agruparExtras } = await import("@/lib/apresentacao");
+    const lista = [{ id: "g", extraDe: "p" }, { id: "n", extraDe: null }, { id: "p", extraDe: null }, { id: "x", extraDe: "sumiu" }];
+    expect(agruparExtras(lista).map((a) => a.id)).toEqual(["n", "p", "g", "x"]);
+  });
+});

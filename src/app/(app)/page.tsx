@@ -5,7 +5,7 @@ import { Icone, Logo } from "@/components/icones";
 import { Aviso } from "@/components/Aviso";
 import { ItemAssinatura, Rosca, Tile } from "@/components/ui";
 import { servicosDoUsuario } from "@/infrastructure/container";
-import { mapas, paraVM } from "@/lib/apresentacao";
+import { agruparExtras, mapas, paraVM } from "@/lib/apresentacao";
 
 const ORDENS: [CriterioOrdenacao, string][] = [["vencimento", "Vencimento"], ["valor", "Maior valor"], ["alfabetica", "A–Z"]];
 
@@ -21,12 +21,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     s.catalogo.listarServicos(),
   ]);
   const { cats, servs } = mapas(categorias, servicos);
-  const vm = (a: (typeof painel.ativas)[number]) => paraVM(a, painel.hoje, cats, servs);
+  const nomes = new Map(painel.ativas.map((a) => [a.id, a.nome]));
+  const vm = (a: (typeof painel.ativas)[number]) => paraVM(a, painel.hoje, cats, servs, nomes);
   const primeiro = (perfil.nome || "você").split(" ")[0];
   const n = painel.resumo.quantidadeAtivas;
   const urgente = painel.alertas[0] ? vm(painel.alertas[0]) : null;
   const filtro = sp.cat && painel.resumo.porCategoria.some((c) => c.categoriaId === sp.cat) ? sp.cat : undefined;
-  const lista = painel.ativas.filter((a) => !filtro || a.categoriaId === filtro).map(vm);
+  const lista = agruparExtras(painel.ativas.filter((a) => !filtro || a.categoriaId === filtro)).map(vm);
   const qs = (o: Record<string, string | undefined>) => {
     const p = new URLSearchParams(Object.entries({ ordem, cat: filtro, ...o }).filter(([, v]) => v && !(v === "vencimento")) as [string, string][]);
     const t = p.toString();

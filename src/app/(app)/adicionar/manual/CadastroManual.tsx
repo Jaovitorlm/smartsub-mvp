@@ -1,5 +1,5 @@
 "use client";
-import { INCLUIDOS_SUGERIDOS } from "@/domain/catalogo";
+import { EXTRA_DE_SUGERIDO, INCLUIDOS_SUGERIDOS } from "@/domain/catalogo";
 import { useFormulario } from "@/components/useFormulario";
 import { useState } from "react";
 import { cadastrarAssinatura } from "@/app/acoes";
@@ -11,7 +11,7 @@ import { OpcoesAntecedencia } from "@/components/OpcoesAntecedencia";
 
 interface ServicoVM { id: string; nome: string; categoriaId: string; preco: string; plano: string | null; tile: TileInfo }
 
-export function CadastroManual({ servicos, categorias, hoje, antecedenciaPadrao }: { servicos: ServicoVM[]; categorias: Categoria[]; hoje: string; antecedenciaPadrao: number }) {
+export function CadastroManual({ servicos, categorias, hoje, antecedenciaPadrao, principais = [] }: { servicos: ServicoVM[]; categorias: Categoria[]; hoje: string; antecedenciaPadrao: number; principais?: { id: string; nome: string; servicoId: string | null }[] }) {
   const [escolhido, setEscolhido] = useState<ServicoVM | "outro" | null>(null);
   const [busca, setBusca] = useState("");
   const [estado, acao, pendente] = useFormulario(cadastrarAssinatura);
@@ -43,6 +43,7 @@ export function CadastroManual({ servicos, categorias, hoje, antecedenciaPadrao 
   }
 
   const s = escolhido === "outro" ? null : escolhido;
+  const sugerida = s && EXTRA_DE_SUGERIDO[s.id] ? principais.find((x) => x.servicoId === EXTRA_DE_SUGERIDO[s.id])?.id ?? "" : "";
   const duplicada = estado?.campo === "duplicada";
   return (
     <form onSubmit={acao} className="stack" noValidate>
@@ -83,6 +84,16 @@ export function CadastroManual({ servicos, categorias, hoje, antecedenciaPadrao 
           <input id="m-inc" name="incluidos" defaultValue={(s && INCLUIDOS_SUGERIDOS[s.id]?.join(", ")) ?? ""} placeholder="Ex.: Disney+, Prime Video" maxLength={200} aria-describedby="m-inc-d" aria-invalid={estado?.campo === "incluidos"} />
           <span id="m-inc-d" className="hint muted">Serviços que vêm junto neste plano, sem cobrança própria. Separe por vírgula.</span>
         </div>
+        {principais.length > 0 && (
+          <div className="field full">
+            <label htmlFor="m-extra">É um extra de (opcional)</label>
+            <select id="m-extra" name="extraDe" defaultValue={sugerida} aria-describedby="m-extra-d">
+              <option value="">Não, é uma assinatura independente</option>
+              {principais.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+            </select>
+            <span id="m-extra-d" className="hint muted">Para extras cobrados à parte que só funcionam com outra assinatura, como canais do Prime Video.</span>
+          </div>
+        )}
         <label className="field full check">
           <input type="checkbox" name="periodoGratuito" defaultChecked={false} />
           <span>Estou no período grátis <small>A data acima é a primeira cobrança. Até lá, não entra no total do mês.</small></span>

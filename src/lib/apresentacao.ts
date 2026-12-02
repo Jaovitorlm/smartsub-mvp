@@ -26,6 +26,8 @@ export interface AssinaturaVM {
   categoria: Categoria;
   tile: TileInfo;
   gratuito: boolean;
+  /** Nome da assinatura principal, quando esta é um extra (ex.: "Amazon Prime"). */
+  extraDe: string | null;
 }
 
 const PALETA = ["#2B7F72", "#5B5FC7", "#C9692E", "#1E6FA8", "#8A4FA3", "#3F7D2F"];
@@ -45,16 +47,17 @@ export function quandoTexto(dias: number, proxima: string): string {
   return `Renova ${formatarCurta(proxima)}`;
 }
 
-export function paraVM(a: Assinatura, hoje: string, categorias: Map<string, Categoria>, servicos: Map<string, Servico>): AssinaturaVM {
+export function paraVM(a: Assinatura, hoje: string, categorias: Map<string, Categoria>, servicos: Map<string, Servico>, nomes?: Map<string, string>): AssinaturaVM {
   const s = a.servicoId ? servicos.get(a.servicoId) : null;
   const cat = categorias.get(a.categoriaId) ?? { id: a.categoriaId, nome: a.categoriaId, cor: "#C3CBC9" };
   const proxima = a.proximaCobranca(hoje);
   const dias = a.diasAteCobranca(hoje);
   const gratuito = a.emPeriodoGratuito(hoje);
+  const extraDe = a.extraDe ? (nomes?.get(a.extraDe) ?? null) : null;
   return {
     id: a.id,
     nome: a.nome,
-    subtitulo: [s?.plano, cat.nome, a.periodicidade === "anual" ? "anual" : null, a.incluidos.length ? `inclui ${a.incluidos.join(", ")}` : null].filter(Boolean).join(" · "),
+    subtitulo: [extraDe ? `extra do ${extraDe}` : s?.plano, extraDe ? null : cat.nome, a.periodicidade === "anual" ? "anual" : null, a.incluidos.length ? `inclui ${a.incluidos.join(", ")}` : null].filter(Boolean).join(" · "),
     valor: formatarBRL(a.valorCentavos),
     valorMensal: formatarBRL(a.custoMensal()),
     periodicidade: a.periodicidade,
@@ -63,6 +66,7 @@ export function paraVM(a: Assinatura, hoje: string, categorias: Map<string, Cate
     dias,
     quando: gratuito ? `grátis até ${formatarCurta(proxima)}` : quandoTexto(dias, proxima),
     gratuito,
+    extraDe,
     emAlerta: a.deveAlertar(hoje),
     categoria: cat,
     tile: tileDe(a.nome, s),
@@ -71,4 +75,11 @@ export function paraVM(a: Assinatura, hoje: string, categorias: Map<string, Cate
 
 export function mapas(categorias: Categoria[], servicos: Servico[]) {
   return { cats: new Map(categorias.map((c) => [c.id, c])), servs: new Map(servicos.map((s) => [s.id, s])) };
+}
+
+/** Coloca cada extra logo abaixo da sua assinatura principal, mantendo a ordem escolhida para o resto. */
+export function agruparExtras<T extends { id: string; extraDe: string | null }>(lista: T[]): T[] {
+  const ids = new Set(lista.map((a) => a.id));
+  const soltos = lista.filter((a) => !a.extraDe || !ids.has(a.extraDe));
+  return soltos.flatMap((p) => [p, ...lista.filter((x) => x.extraDe === p.id)]);
 }

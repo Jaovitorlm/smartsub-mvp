@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Relatórios" };
 
 const STATUS: Record<string, string> = { enviada: "enviado ao celular", sem_dispositivo: "no app", falhou: "falhou no envio", pendente: "pendente" };
 
-export default async function Relatorios({ searchParams }: { searchParams: Promise<{ cancelada?: string }> }) {
+export default async function Relatorios({ searchParams }: { searchParams: Promise<{ cancelada?: string; extras?: string }> }) {
   const sp = await searchParams;
   const s = await servicosDoUsuario();
   const [painel, categorias, servicos, avisos] = await Promise.all([
@@ -29,7 +29,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   return (
     <>
       <Logo tamanho={34} />
-      {sp.cancelada && <Aviso>Cancelamento registrado. Boa economia!</Aviso>}
+      {sp.cancelada && <Aviso>Cancelamento registrado{Number(sp.extras) > 0 ? `, junto com ${Number(sp.extras) === 1 ? "1 extra que dependia dela" : `${Number(sp.extras)} extras que dependiam dela`}` : ""}. Boa economia!</Aviso>}
       <div className="kpis">
         <div className="card kpi hl"><small>Por mês</small><b>{formatarBRL(r.totalMensal)}</b></div>
         <div className="card kpi"><small>Por ano</small><b>{formatarBRL(r.totalAnual)}</b></div>

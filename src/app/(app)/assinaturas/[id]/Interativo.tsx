@@ -12,7 +12,7 @@ import type { Categoria } from "@/domain/catalogo";
  * avisa que o cancelamento é feito no provedor e, ao voltar, pergunta se deu certo.
  * Sem link confiável, mostra primeiro o passo a passo (contingência) e permite reportar o problema.
  */
-export function CartaoCancelamento({ assinaturaId, nome, instrucoes }: { assinaturaId: string; nome: string; instrucoes: InstrucoesDeCancelamento }) {
+export function CartaoCancelamento({ assinaturaId, nome, instrucoes, extras = [] }: { assinaturaId: string; nome: string; instrucoes: InstrucoesDeCancelamento; extras?: string[] }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [abriuLink, setAbriuLink] = useState(false);
   const [reportando, setReportando] = useState(false);
@@ -89,6 +89,12 @@ export function CartaoCancelamento({ assinaturaId, nome, instrucoes }: { assinat
       <dialog ref={dialogo} className="modal" aria-labelledby="dlg-cancel-t">
         <h2 id="dlg-cancel-t">Conseguiu cancelar {nome}?</h2>
         <p>Se sim, a assinatura sai do seu total e o valor passa a contar como economia nos relatórios.</p>
+        {extras.length > 0 && (
+          <p className="notice" data-testid="aviso-extras">
+            Sem {nome}, {extras.length === 1 ? "o extra" : "os extras"} <b>{extras.join(", ")}</b> {extras.length === 1 ? "para" : "param"} de funcionar e {extras.length === 1 ? "sai" : "saem"} junto.
+            Confira no site se {extras.length === 1 ? "ele foi cancelado" : "eles foram cancelados"} também.
+          </p>
+        )}
         <div className="stack">
           <button className="btn primary block" disabled={pendente} onClick={() => iniciar(() => confirmarCancelamento(assinaturaId))} data-testid="confirmar-cancelamento">
             Sim, cancelei
@@ -101,7 +107,7 @@ export function CartaoCancelamento({ assinaturaId, nome, instrucoes }: { assinat
 }
 
 /** UC06: editar assinatura. */
-export function FormEdicao(p: { id: string; valor: string; dataInicio: string; periodicidade: string; categoriaId: string; antecedencia: number; incluidos: string[]; periodoGratuito: boolean; categorias: Categoria[] }) {
+export function FormEdicao(p: { id: string; valor: string; dataInicio: string; periodicidade: string; categoriaId: string; antecedencia: number; incluidos: string[]; periodoGratuito: boolean; extraDe: string | null; principais: { id: string; nome: string }[]; categorias: Categoria[] }) {
   const [estado, acao, pendente] = useFormulario(editarAssinatura);
   return (
     <form onSubmit={acao} className="fields" noValidate>
@@ -136,6 +142,16 @@ export function FormEdicao(p: { id: string; valor: string; dataInicio: string; p
         <input id="e-inc" name="incluidos" defaultValue={p.incluidos.join(", ")} placeholder="Ex.: Disney+, Prime Video" maxLength={200} aria-describedby="e-inc-d" aria-invalid={estado?.campo === "incluidos"} />
         <span id="e-inc-d" className="hint muted">Serviços que vêm junto neste plano, sem cobrança própria. Separe por vírgula.</span>
       </div>
+      {p.principais.length > 0 && (
+        <div className="field full">
+          <label htmlFor="e-extra">É um extra de (opcional)</label>
+          <select id="e-extra" name="extraDe" defaultValue={p.extraDe ?? ""} aria-describedby="e-extra-d">
+            <option value="">Não, é uma assinatura independente</option>
+            {p.principais.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+          </select>
+          <span id="e-extra-d" className="hint muted">Para extras cobrados à parte que só funcionam com outra assinatura, como canais do Prime Video.</span>
+        </div>
+      )}
       <label className="field full check">
         <input type="checkbox" name="periodoGratuito" defaultChecked={p.periodoGratuito} />
         <span>Estou no período grátis <small>A data acima é a primeira cobrança. Até lá, não entra no total do mês.</small></span>
@@ -151,7 +167,7 @@ export function FormEdicao(p: { id: string; valor: string; dataInicio: string; p
 }
 
 /** UC07: encerrar acompanhamento, com confirmação. */
-export function AcoesAssinatura({ id, nome }: { id: string; nome: string }) {
+export function AcoesAssinatura({ id, nome, extras = [] }: { id: string; nome: string; extras?: string[] }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [pendente, iniciar] = useTransition();
   return (
@@ -160,6 +176,7 @@ export function AcoesAssinatura({ id, nome }: { id: string; nome: string }) {
       <dialog ref={dialogo} className="modal" aria-labelledby="dlg-enc-t">
         <h2 id="dlg-enc-t">Parar de acompanhar {nome}?</h2>
         <p>Ela sai do painel, do total e dos avisos. Isso <b>não cancela</b> a assinatura no serviço.</p>
+        {extras.length > 0 && <p className="muted">{extras.join(", ")} {extras.length === 1 ? "continua" : "continuam"} no painel, como assinatura independente.</p>}
         <div className="stack">
           <button className="btn danger block" disabled={pendente} onClick={() => iniciar(() => encerrarAcompanhamento(id))}>Sim, parar de acompanhar</button>
           <button className="btn soft block" onClick={() => dialogo.current?.close()}>Voltar</button>

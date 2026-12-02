@@ -14,6 +14,11 @@ export const INCLUIDOS_SUGERIDOS: Record<string, string[]> = {
   prime: ["Prime Video"],
 };
 
+/** Serviços que são extras cobrados à parte de outro (ex.: canais do Prime Video só funcionam com o Prime). */
+export const EXTRA_DE_SUGERIDO: Record<string, string> = {
+  canaisglobo: "prime",
+};
+
 /** Texto do formulário ("Disney+, Prime Video") → lista. */
 export function lerIncluidos(texto: string | null | undefined): string[] {
   return (texto ?? "").split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);

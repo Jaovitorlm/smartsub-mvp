@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Cadastrar manualmente" };
 /** UC03 / US02: cadastro guiado a partir do catálogo, ou assinatura personalizada. */
 export default async function PaginaManual() {
   const s = await servicosDoUsuario();
-  const [perfil, categorias, servicos] = await Promise.all([s.contaService.perfil(s.usuarioId), s.catalogo.listarCategorias(), s.catalogo.listarServicos()]);
+  const [perfil, categorias, servicos, painel] = await Promise.all([s.contaService.perfil(s.usuarioId), s.catalogo.listarCategorias(), s.catalogo.listarServicos(), s.painelService.montar(s.usuarioId)]);
   return (
     <>
       <Topo titulo="Cadastrar manualmente" voltar="/adicionar" />
@@ -19,6 +19,7 @@ export default async function PaginaManual() {
         hoje={hojeEmBrasilia()}
         antecedenciaPadrao={perfil.antecedenciaAlertaDias}
         categorias={categorias}
+        principais={painel.ativas.filter((a) => !a.extraDe).map((a) => ({ id: a.id, nome: a.nome, servicoId: a.servicoId }))}
         servicos={servicos.map((x) => ({ id: x.id, nome: x.nome, categoriaId: x.categoriaId, preco: x.precoReferenciaCentavos ? centavosParaCampo(x.precoReferenciaCentavos) : "", plano: x.plano, tile: tileDe(x.nome, x) }))}
       />
     </>

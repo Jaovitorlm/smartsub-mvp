@@ -80,6 +80,7 @@ const esquemaAssinatura = z.object({
   antecedencia: z.coerce.number().int(),
   incluidos: z.string().optional(),
   periodoGratuito: z.string().optional(),
+  extraDe: z.string().optional(),
 });
 
 export async function cadastrarAssinatura(_: Estado, f: FormData): Promise<Estado> {
@@ -91,6 +92,7 @@ export async function cadastrarAssinatura(_: Estado, f: FormData): Promise<Estad
       {
         servicoId: d.servicoId, nome: d.nome, categoriaId: d.categoriaId, valor: d.valor, periodicidade: d.periodicidade, dataInicio: d.dataInicio,
         antecedenciaAlertaDias: d.antecedencia, incluidos: lerIncluidos(d.incluidos), periodoGratuito: d.periodoGratuito === "on",
+        extraDe: d.extraDe || null,
       },
       f.get("confirmarDuplicada") === "1",
     );
@@ -153,6 +155,7 @@ export async function editarAssinatura(_: Estado, f: FormData): Promise<Estado> 
       antecedenciaAlertaDias: f.get("antecedencia") ? Number(f.get("antecedencia")) : undefined,
       incluidos: f.has("incluidos") ? lerIncluidos(txt(f, "incluidos")) : undefined,
       periodoGratuito: f.has("incluidos") ? f.get("periodoGratuito") === "on" : undefined,
+      extraDe: f.has("extraDe") ? txt(f, "extraDe") || null : undefined,
     });
   } catch (e) {
     return tratar(e);
@@ -170,9 +173,9 @@ export async function encerrarAcompanhamento(id: string) {
 
 export async function confirmarCancelamento(id: string) {
   const s = await servicosDoUsuario();
-  await s.assinaturaService.confirmarCancelamento(s.usuarioId, id);
+  const extras = await s.assinaturaService.confirmarCancelamento(s.usuarioId, id);
   revalidatePath("/", "layout");
-  redirect("/relatorios?cancelada=1");
+  redirect(`/relatorios?cancelada=1${extras.length ? `&extras=${extras.length}` : ""}`);
 }
 
 export async function reportarLink(servicoId: string, descricao: string): Promise<Estado> {

@@ -248,3 +248,58 @@ describe("UC12/UC13 — preferências e exclusão de conta", () => {
     expect(c.assinaturas.dados.size).toBe(0);
   });
 });
+
+describe("Extras ligados a uma assinatura principal (ex.: Canais Globo → Amazon Prime)", () => {
+  let c: ReturnType<typeof montar>;
+  beforeEach(() => (c = montar()));
+  const prime: EntradaAssinatura = { servicoId: "prime", nome: "Amazon Prime", categoriaId: "streaming", valor: "166,80", periodicidade: "anual", dataInicio: "2026-12-04" };
+  const globo: EntradaAssinatura = { servicoId: "canaisglobo", nome: "Canais Globo", categoriaId: "streaming", valor: "29,90", periodicidade: "mensal", dataInicio: "2027-01-01" };
+  const cadastrar = async (e: EntradaAssinatura) => {
+    const r = await c.assinaturaService.cadastrar("u1", e);
+    if (!r.ok) throw new Error("duplicada");
+    return r.assinatura;
+  };
+
+  it("cadastra o extra ligado à principal; cada um com sua periodicidade e seu custo", async () => {
+    const p = await cadastrar(prime);
+    const g = await cadastrar({ ...globo, extraDe: p.id });
+    expect(g.extraDe).toBe(p.id);
+    expect(await c.assinaturaService.listarExtras("u1", p.id)).toHaveLength(1);
+    const painel = await c.painelService.montar("u1");
+    expect(painel.resumo.totalMensal).toBe(1390 + 2990); // Prime anual ÷ 12 + Globo mensal
+  });
+
+  it("cancelar a principal cancela os extras junto e tudo vira economia", async () => {
+    const p = await cadastrar(prime);
+    await cadastrar({ ...globo, extraDe: p.id });
+    expect(await c.assinaturaService.confirmarCancelamento("u1", p.id)).toEqual(["Canais Globo"]);
+    const painel = await c.painelService.montar("u1");
+    expect(painel.ativas).toHaveLength(0);
+    expect(painel.resumo.economiaAnual).toBe(16680 + 2990 * 12);
+  });
+
+  it("parar de acompanhar a principal mantém o extra, agora independente", async () => {
+    const p = await cadastrar(prime);
+    const g = await cadastrar({ ...globo, extraDe: p.id });
+    await c.assinaturaService.encerrarAcompanhamento("u1", p.id);
+    const depois = await c.assinaturaService.obter("u1", g.id);
+    expect(depois.estaAtiva).toBe(true);
+    expect(depois.extraDe).toBeNull();
+  });
+
+  it("só um nível: extra de extra, principal com extras e principal de outro usuário são recusados", async () => {
+    const p = await cadastrar(prime);
+    const g = await cadastrar({ ...globo, extraDe: p.id });
+    await expect(cadastrar({ ...netflix, extraDe: g.id })).rejects.toThrow("já é um extra");
+    const n = await cadastrar(netflix);
+    await expect(c.assinaturaService.editar("u1", p.id, { extraDe: n.id })).rejects.toThrow("tem extras");
+    await expect(c.assinaturaService.cadastrar("u2", { ...globo, extraDe: p.id })).rejects.toThrow("não encontrada");
+  });
+
+  it("editar pode ligar e desligar o extra", async () => {
+    const p = await cadastrar(prime);
+    const g = await cadastrar(globo);
+    expect((await c.assinaturaService.editar("u1", g.id, { extraDe: p.id })).extraDe).toBe(p.id);
+    expect((await c.assinaturaService.editar("u1", g.id, { extraDe: null })).extraDe).toBeNull();
+  });
+});

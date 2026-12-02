@@ -15,6 +15,8 @@ export interface EntradaAssinatura {
   antecedenciaAlertaDias?: number;
   incluidos?: string[];
   periodoGratuito?: boolean;
+  /** id da assinatura principal (ex.: o Prime, para Canais Globo). "" ou null desliga. */
+  extraDe?: string | null;
 }
 
 export type ResultadoCadastro = { ok: true; assinatura: Assinatura } | { ok: false; duplicada: Assinatura };
@@ -50,6 +52,7 @@ export class AssinaturaService {
       incluidos: e.incluidos,
       periodoGratuito: e.periodoGratuito,
     });
+    if (e.extraDe) nova.vincularComoExtraDe(await this.obterPrincipal(usuarioId, e.extraDe), 0);
     await this.assinaturas.salvar(nova);
     return { ok: true, assinatura: nova };
   }
@@ -129,22 +132,45 @@ export class AssinaturaService {
       incluidos: e.incluidos,
       periodoGratuito: e.periodoGratuito,
     });
+    if (e.extraDe !== undefined) {
+      const extrasDesta = (await this.listarExtras(usuarioId, a.id)).length;
+      a.vincularComoExtraDe(e.extraDe ? await this.obterPrincipal(usuarioId, e.extraDe) : null, extrasDesta);
+    }
     await this.assinaturas.salvar(a);
     return a;
+  }
+
+  /** Extras ativos ligados a esta assinatura (ex.: Canais Globo, para o Amazon Prime). */
+  async listarExtras(usuarioId: string, id: string): Promise<Assinatura[]> {
+    return (await this.assinaturas.listarDoUsuario(usuarioId)).filter((x) => x.estaAtiva && x.extraDe === id);
+  }
+
+  private async obterPrincipal(usuarioId: string, id: string): Promise<Assinatura> {
+    const p = await this.assinaturas.buscar(usuarioId, id);
+    if (!p) throw new ErroDeValidacao("Assinatura principal não encontrada.", "extraDe");
+    return p;
   }
 
   /** UC07 */
   async encerrarAcompanhamento(usuarioId: string, id: string): Promise<void> {
     const a = await this.obter(usuarioId, id);
     a.encerrarAcompanhamento(this.relogio.hoje());
-    await this.assinaturas.salvar(a);
+    // Só deixou de acompanhar a principal: os extras continuam, agora sem ligação.
+    const extras = await this.listarExtras(usuarioId, id);
+    for (const x of extras) x.vincularComoExtraDe(null, 0);
+    await this.assinaturas.salvarVarias([a, ...extras]);
   }
 
   /** US06: o usuário voltou do site do provedor e confirmou o cancelamento. */
-  async confirmarCancelamento(usuarioId: string, id: string): Promise<void> {
+  async confirmarCancelamento(usuarioId: string, id: string): Promise<string[]> {
     const a = await this.obter(usuarioId, id);
-    a.marcarComoCancelada(this.relogio.hoje());
-    await this.assinaturas.salvar(a);
+    const hoje = this.relogio.hoje();
+    a.marcarComoCancelada(hoje);
+    // Sem a principal, o extra para de funcionar (ex.: sem Prime, sem Canais Globo): sai junto e vira economia.
+    const extras = await this.listarExtras(usuarioId, id);
+    for (const x of extras) x.marcarComoCancelada(hoje);
+    await this.assinaturas.salvarVarias([a, ...extras]);
+    return extras.map((x) => x.nome);
   }
 
   private async buscarDuplicada(usuarioId: string, servicoId: string | null, nome: string) {

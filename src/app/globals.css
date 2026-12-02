@@ -297,3 +297,4 @@ ul.plain { margin: 0; padding-left: 18px; font-size: .88em; line-height: 1.55; c
 .field.check { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; cursor: pointer; font-size: .92em; }
 .field.check input { width: 18px; height: 18px; min-height: 0; padding: 0; margin-top: 2px; flex: none; }
 .field.check small { display: block; color: var(--muted); font-size: .88em; line-height: 1.4; margin-top: 2px; }
+.vinculo { margin: 4px 0 0; font-size: .88em; color: var(--muted); text-align: center; }
