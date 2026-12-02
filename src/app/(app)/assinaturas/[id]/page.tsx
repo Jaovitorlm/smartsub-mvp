@@ -48,9 +48,10 @@ export default async function DetalheAssinatura({ params }: { params: Promise<{ 
         <h1>{a.nome}</h1>
         <div className="p">{vm.valor} <small>/ {a.periodicidade === "anual" ? "ano" : "mês"}</small></div>
         <span className={`badge ${vm.emAlerta ? "" : "ok"}`}>{vm.quando}</span>
+        {a.incluidos.length > 0 && <div className="incluidos" data-testid="incluidos" aria-label="Inclui">{a.incluidos.map((x) => <span key={x}>Inclui {x}</span>)}</div>}
       </div>
       <div className="facts">
-        <div className="fact"><small>Próxima cobrança</small><b data-testid="proxima-cobranca">{formatarBR(vm.proxima)}</b></div>
+        <div className="fact"><small>{vm.gratuito ? "Primeira cobrança" : "Próxima cobrança"}</small><b data-testid="proxima-cobranca">{formatarBR(vm.proxima)}</b></div>
         <div className="fact"><small>Custo por ano</small><b>{formatarBRL(a.custoAnual())}</b></div>
         <div className="fact"><small>Categoria</small><b>{vm.categoria.nome}</b></div>
         <div className="fact"><small>Aviso</small><b>{antecedencia}</b></div>
@@ -67,6 +68,8 @@ export default async function DetalheAssinatura({ params }: { params: Promise<{ 
         periodicidade={a.periodicidade}
         categoriaId={a.categoriaId}
         antecedencia={a.antecedenciaAlertaDias}
+        incluidos={a.incluidos}
+        periodoGratuito={a.periodoGratuito}
         categorias={categorias}
       />
 

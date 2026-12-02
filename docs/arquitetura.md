@@ -213,6 +213,9 @@ O modelo segue o diagrama ER da Entrega 1 (Usuário, Assinatura, Categoria, Serv
 | **UC12**: acessibilidade | `ContaService.atualizarPreferencias` (`.ampliado`, `.contraste`) | `/perfil` | `servicos.test.ts` |
 | **UC13**: excluir conta (LGPD) | `ContaService.excluirConta` (cascata no banco) | `/perfil` | `servicos.test.ts`, E2E |
 | **UC14**: manter informações de cancelamento (Admin) | `CancelamentoService.salvarServico/resolverReporte`, `ValidadorDeServico` | `/admin` | `servicos.test.ts` |
+| **Evolução (validação com fatura real)**: várias faturas de uma vez, recorrência entre meses, loja de apps, "Pode ser assinatura?" | `LeitorDeFatura.lerVarias`, `chaveDoComerciante`, `AssinaturaService.lerFaturas`, `limites.ts` (ponto único para limitar por plano no futuro) | `/adicionar/fatura` | `LeitorDeFatura.test.ts`, E2E |
+| **Evolução**: serviços incluídos (Meli+ inclui Disney+) e período grátis | `Assinatura.incluidos/emPeriodoGratuito/custoMensalEm`, `INCLUIDOS_SUGERIDOS` | `/adicionar/manual`, `/assinaturas/[id]` | `Assinatura-incluidos.test.ts`, E2E |
+| **Evolução**: lembrete de cartões e lojas ("Onde mais procurar") | lista local (localStorage, sem dados no servidor) | `/adicionar/onde-procurar` | E2E |
 
 ## 4. Estratégia de testes (pirâmide)
 

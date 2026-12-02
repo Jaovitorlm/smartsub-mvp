@@ -3,9 +3,11 @@
  * Server Actions: o "controller" da arquitetura. Recebem dados da tela, chamam o serviço da camada de aplicação
  * e devolvem o resultado. Nenhuma regra de negócio aqui.
  */
+import { LIMITES } from "@/application/limites";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { lerIncluidos } from "@/domain/catalogo";
 import { ErroDeValidacao, ErroDePermissao, ErroNaoEncontrado } from "@/domain/erros";
 import { RegrasDeConta } from "@/domain/Usuario";
 import { servicosDoUsuario } from "@/infrastructure/container";
@@ -76,6 +78,8 @@ const esquemaAssinatura = z.object({
   periodicidade: z.enum(["mensal", "anual"]),
   dataInicio: z.string(),
   antecedencia: z.coerce.number().int(),
+  incluidos: z.string().optional(),
+  periodoGratuito: z.string().optional(),
 });
 
 export async function cadastrarAssinatura(_: Estado, f: FormData): Promise<Estado> {
@@ -84,7 +88,10 @@ export async function cadastrarAssinatura(_: Estado, f: FormData): Promise<Estad
     const d = esquemaAssinatura.parse(Object.fromEntries(f));
     const r = await s.assinaturaService.cadastrar(
       s.usuarioId,
-      { servicoId: d.servicoId, nome: d.nome, categoriaId: d.categoriaId, valor: d.valor, periodicidade: d.periodicidade, dataInicio: d.dataInicio, antecedenciaAlertaDias: d.antecedencia },
+      {
+        servicoId: d.servicoId, nome: d.nome, categoriaId: d.categoriaId, valor: d.valor, periodicidade: d.periodicidade, dataInicio: d.dataInicio,
+        antecedenciaAlertaDias: d.antecedencia, incluidos: lerIncluidos(d.incluidos), periodoGratuito: d.periodoGratuito === "on",
+      },
       f.get("confirmarDuplicada") === "1",
     );
     if (!r.ok) return { erro: `Você já acompanha "${r.duplicada.nome}". Toque em salvar de novo para registrar mesmo assim.`, campo: "duplicada" };
@@ -98,17 +105,26 @@ export async function cadastrarAssinatura(_: Estado, f: FormData): Promise<Estad
 
 // ---------- UC04 / UC05: fatura ----------
 
-export async function lerFatura(texto: string) {
+/** Recebe só o TEXTO das faturas (o arquivo nunca sai do aparelho). Aceita uma ou várias. */
+export async function lerFatura(textos: string | string[]) {
   const s = await servicosDoUsuario();
   try {
-    const r = await s.assinaturaService.lerFatura(s.usuarioId, String(texto).slice(0, 200_000));
-    return { ok: true as const, candidatos: r.candidatos, avulsos: r.avulsos.map((a) => `${String(a.dia).padStart(2, "0")}/${String(a.mes ?? "").padStart(2, "0")} ${a.descricao} ${a.valorTexto}`), jaCadastradas: r.jaCadastradas };
+    const lista = (Array.isArray(textos) ? textos : [textos]).slice(0, LIMITES.faturasPorLeitura + 1).map((t) => String(t).slice(0, LIMITES.caracteresPorFatura));
+    const r = await s.assinaturaService.lerFaturas(s.usuarioId, lista);
+    return {
+      ok: true as const,
+      candidatos: r.candidatos,
+      possiveis: r.possiveis,
+      faturas: r.faturas,
+      avulsos: r.avulsos.map((a) => `${String(a.dia).padStart(2, "0")}/${String(a.mes ?? "").padStart(2, "0")} ${a.descricao} ${a.valorTexto}`),
+      jaCadastradas: r.jaCadastradas,
+    };
   } catch (e) {
     return { ok: false as const, erro: tratar(e)?.erro ?? "Erro" };
   }
 }
 
-const esquemaItens = z.array(z.object({ servicoId: z.string().nullable(), nome: z.string(), categoriaId: z.string(), valor: z.string(), dataCobranca: z.string() })).max(50);
+const esquemaItens = z.array(z.object({ servicoId: z.string().nullable(), nome: z.string(), categoriaId: z.string(), valor: z.string(), dataCobranca: z.string(), periodicidade: z.enum(["mensal", "anual"]).optional() })).max(50);
 
 export async function importarFatura(itens: unknown): Promise<Estado> {
   const s = await servicosDoUsuario();
@@ -135,6 +151,8 @@ export async function editarAssinatura(_: Estado, f: FormData): Promise<Estado> 
       periodicidade: (txt(f, "periodicidade") || undefined) as "mensal" | "anual" | undefined,
       categoriaId: txt(f, "categoriaId") || undefined,
       antecedenciaAlertaDias: f.get("antecedencia") ? Number(f.get("antecedencia")) : undefined,
+      incluidos: f.has("incluidos") ? lerIncluidos(txt(f, "incluidos")) : undefined,
+      periodoGratuito: f.has("incluidos") ? f.get("periodoGratuito") === "on" : undefined,
     });
   } catch (e) {
     return tratar(e);

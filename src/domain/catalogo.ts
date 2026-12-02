@@ -8,6 +8,17 @@ export interface Categoria {
   cor: string;
 }
 
+/** Serviços que costumam vir dentro de um plano. Só sugestão no cadastro: o usuário confirma ou apaga. */
+export const INCLUIDOS_SUGERIDOS: Record<string, string[]> = {
+  melimais: ["Disney+"],
+  prime: ["Prime Video"],
+};
+
+/** Texto do formulário ("Disney+, Prime Video") → lista. */
+export function lerIncluidos(texto: string | null | undefined): string[] {
+  return (texto ?? "").split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
+}
+
 /** Fornecedor da assinatura. Reúne as informações de cancelamento mantidas pelo administrador (UC14). */
 export interface Servico {
   id: string;

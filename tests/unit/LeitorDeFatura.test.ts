@@ -100,6 +100,7 @@ describe("Formato Inter: compras com '- R$', pagamento com '+ R$', data '15 de j
   it("ignora o pagamento (+) e o IOF; parcelas e compras viram avulsos", () => {
     expect(r.totalLancamentos).toBe(9);
     expect(r.avulsos.map((a) => a.descricao)).toEqual(["APP *LOJAEXEMPLO", "BAR EXEMPLO", "VIAGENS EXEMPLO LTDA (Parcela 03 de 06)", "DL*UberRides"]);
+    expect(r.possiveis).toHaveLength(0);
   });
   it("na convenção comum (compras sem sinal), o '-' continua sendo crédito/estorno", () => {
     const comum = new LeitorDeFatura(SERVICOS, "2026-12-02").ler("02/11 NETFLIX.COM 51,90\n05/11 SPOTIFY 23,90\n06/11 LOJA 10,00\n07/11 NETFLIX.COM -51,90");
@@ -116,5 +117,80 @@ describe("montarLinhas (PDF): não quebra palavras divididas pelo kerning", () =
     const p = (str: string, x: number, width: number, y = 700) => ({ str, transform: [10, 0, 0, 10, x, y], width });
     const linhas = montarLinhas([p("12 de jun. 2026", 50, 70), p("P", 130, 6), p("AGAMENTO ON LINE", 136, 80), p("+ R$ 10,00", 400, 40), p("TOTALP", 130, 35, 680), p("ASS", 165, 18, 680), p("- R$ 89,90", 400, 40, 680)]);
     expect(linhas).toBe("12 de jun. 2026 PAGAMENTO ON LINE + R$ 10,00\nTOTALPASS - R$ 89,90");
+  });
+});
+
+describe("Lojas de apps e várias faturas", () => {
+  const leitor = new LeitorDeFatura(SERVICOS, "2026-12-02");
+
+  it("reconhece cobrança pela Google Play e pela Apple e mostra o serviço e a loja", () => {
+    const r = leitor.ler("28/11 GOOGLE *Claude 110,00\n05/11 APPLE.COM/BILL 14,90\n06/11 GOOGLE *Jogoexemplo 9,90\n07/11 PADARIA EXEMPLO 12,00");
+    // Claude está no catálogo: reconhecido mesmo cobrado pela Google Play.
+    expect(r.candidatos[0]).toMatchObject({ servicoId: "claude", valorCentavos: 11000, dataCobranca: "2026-11-28" });
+    // APPLE.COM/BILL é ambíguo (pode ser qualquer app): sugere iCloud+ e pede para conferir.
+    expect(r.candidatos[1]).toMatchObject({ servicoId: "icloud" });
+    expect(r.candidatos[1].avisos).toContain("conferir_servico");
+    // App fora do catálogo cobrado pela loja: mostra o nome e a loja.
+    expect(r.candidatos[2]).toMatchObject({ nome: "Jogoexemplo (Google Play)", motivo: "loja", servicoId: null });
+  });
+
+  it("acha serviço fora do catálogo que se repete com o mesmo valor em faturas diferentes", () => {
+    const r = leitor.lerVarias([
+      "10/09 SERVICOEXEMPLO BR 29,90\n11/09 PADARIA EXEMPLO 12,00",
+      "10/10 SERVICOEXEMPLO BR 29,90\n15/10 PADARIA EXEMPLO 8,50",
+      "10/11 SERVICOEXEMPLO BR 29,90",
+    ]);
+    const c = r.candidatos.find((x) => x.motivo === "recorrente");
+    expect(c).toMatchObject({ ocorrencias: 3, valorCentavos: 2990, dataCobranca: "2026-11-10" });
+    expect(r.faturas).toBe(3);
+  });
+
+  it("a mesma fatura enviada duas vezes não vira recorrência", () => {
+    const f = "10/11 SERVICOEXEMPLO BR 29,90\n11/11 IFOOD *RESTAURANTE 58,40";
+    const r = leitor.lerVarias([f, f]);
+    expect(r.faturas).toBe(1);
+    expect(r.candidatos.filter((x) => x.motivo === "recorrente")).toHaveLength(0);
+  });
+
+  it("iFood, Uber e Mercado Livre todo mês não são assinatura", () => {
+    const r = leitor.lerVarias(["11/10 IFOOD *SABOR 58,40\n07/10 UBER *TRIP 17,25\n15/10 MERCADOLIVRE*PRODUTOS 89,90", "11/11 IFOOD *SABOR 58,40\n07/11 UBER *TRIP 17,25\n15/11 MERCADOLIVRE*PRODUTOS 89,90"]);
+    expect(r.candidatos).toHaveLength(0);
+  });
+
+  it("valores muito diferentes entre meses não contam como recorrência", () => {
+    const r = leitor.lerVarias(["10/09 OFICINA EXEMPLO 120,00", "10/10 OFICINA EXEMPLO 480,00"]);
+    expect(r.candidatos.filter((x) => x.motivo === "recorrente")).toHaveLength(0);
+  });
+
+  it("junta o mesmo serviço do catálogo em várias faturas e fica com a cobrança mais recente", () => {
+    const r = leitor.lerVarias(["02/10 NETFLIX.COM 51,90", "02/11 NETFLIX.COM 55,90"]);
+    expect(r.candidatos).toHaveLength(1);
+    expect(r.candidatos[0]).toMatchObject({ ocorrencias: 2, valorCentavos: 5590, dataCobranca: "2026-11-02" });
+  });
+
+  it("reconhece Meli+ e Canais Globo", () => {
+    const r = leitor.ler("12/11 MERCADOLIVRE MELI+ 19,00\n01/11 AMAZON CHANNELS GLOBO 29,90");
+    expect(r.candidatos.map((c) => c.servicoId)).toEqual(["melimais", "canaisglobo"]);
+  });
+
+  it("pega o plano anual no mês em que ele aparece", () => {
+    const r = leitor.lerVarias(["02/10 PADARIA EXEMPLO 12,00", "04/11 AMAZON PRIME 166,80"]);
+    expect(r.candidatos.map((c) => c.servicoId)).toContain("prime");
+  });
+
+  it("serviço digital desconhecido vai para 'Pode ser assinatura?', não para as assinaturas", () => {
+    const r = leitor.ler("05/11 EXEMPLOFLIX PLAY 24,90\n06/11 PADARIA EXEMPLO 12,00");
+    expect(r.candidatos).toHaveLength(0);
+    expect(r.possiveis.map((p) => [p.descricaoOriginal, p.motivo])).toEqual([["EXEMPLOFLIX PLAY", "possivel"]]);
+  });
+
+  it("não sugere compra cara, parcela nem comércio com palavras coladas", () => {
+    const r = leitor.ler("01/11 APP *LOJAEXEMPLO 399,90\n02/11 NOSSOMERCADINHO 8,99\n03/11 AUTOPOSTOEXEMPLO6 50,00\n04/11 MP *CURSOEXEMPLO APP (Parcela 01 de 11) 36,90");
+    expect(r.possiveis).toHaveLength(0);
+  });
+
+  it("não sugere mercado, transporte e restaurante como 'Pode ser assinatura?'", () => {
+    const r = leitor.ler("01/11 UBER TRIP 19,90\n02/11 SUPERMERCADO EXEMPLO 99,90\n03/11 RESTAURANTE EXEMPLO 49,90");
+    expect(r.possiveis).toHaveLength(0);
   });
 });

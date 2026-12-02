@@ -25,6 +25,7 @@ export interface AssinaturaVM {
   emAlerta: boolean;
   categoria: Categoria;
   tile: TileInfo;
+  gratuito: boolean;
 }
 
 const PALETA = ["#2B7F72", "#5B5FC7", "#C9692E", "#1E6FA8", "#8A4FA3", "#3F7D2F"];
@@ -49,17 +50,19 @@ export function paraVM(a: Assinatura, hoje: string, categorias: Map<string, Cate
   const cat = categorias.get(a.categoriaId) ?? { id: a.categoriaId, nome: a.categoriaId, cor: "#C3CBC9" };
   const proxima = a.proximaCobranca(hoje);
   const dias = a.diasAteCobranca(hoje);
+  const gratuito = a.emPeriodoGratuito(hoje);
   return {
     id: a.id,
     nome: a.nome,
-    subtitulo: [s?.plano, cat.nome, a.periodicidade === "anual" ? "anual" : null].filter(Boolean).join(" · "),
+    subtitulo: [s?.plano, cat.nome, a.periodicidade === "anual" ? "anual" : null, a.incluidos.length ? `inclui ${a.incluidos.join(", ")}` : null].filter(Boolean).join(" · "),
     valor: formatarBRL(a.valorCentavos),
     valorMensal: formatarBRL(a.custoMensal()),
     periodicidade: a.periodicidade,
     proxima,
     proximaCurta: formatarCurta(proxima),
     dias,
-    quando: quandoTexto(dias, proxima),
+    quando: gratuito ? `grátis até ${formatarCurta(proxima)}` : quandoTexto(dias, proxima),
+    gratuito,
     emAlerta: a.deveAlertar(hoje),
     categoria: cat,
     tile: tileDe(a.nome, s),

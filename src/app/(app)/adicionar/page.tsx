@@ -14,7 +14,7 @@ export default function Adicionar() {
           <span className="ic"><Icone nome="camera" tamanho={26} /></span>
           <span>
             <b>Ler fatura do cartão <span className="badge ok">Rápido</span></b>
-            <span>Envie uma foto ou o PDF da fatura. O app encontra as cobranças recorrentes e você confere antes de salvar.</span>
+            <span>Envie fotos ou PDFs de uma ou várias faturas. O app encontra as cobranças recorrentes e você confere antes de salvar.</span>
           </span>
         </Link>
         <Link className="opt" href="/adicionar/manual">
@@ -22,6 +22,13 @@ export default function Adicionar() {
           <span>
             <b>Cadastrar manualmente</b>
             <span>Escolha o serviço no catálogo, informe o valor e o dia da cobrança.</span>
+          </span>
+        </Link>
+        <Link className="opt" href="/adicionar/onde-procurar">
+          <span className="ic"><Icone nome="search" tamanho={24} /></span>
+          <span>
+            <b>Onde mais procurar</b>
+            <span>Outros cartões, Google Play, Apple, Amazon, Mercado Livre: uma lista para não esquecer nenhuma assinatura.</span>
           </span>
         </Link>
       </div>

@@ -25,8 +25,8 @@ export class CalculadoraDePainel {
 
   resumir(todas: Assinatura[]): ResumoPainel {
     const ativas = todas.filter((a) => a.estaAtiva);
-    const totalMensal = ativas.reduce((s, a) => s + a.custoMensal(), 0);
-    const totalAnual = ativas.reduce((s, a) => s + a.custoAnual(), 0);
+    const totalMensal = ativas.reduce((s, a) => s + a.custoMensalEm(this.hoje), 0);
+    const totalAnual = ativas.reduce((s, a) => s + a.custoAnualEm(this.hoje), 0);
     return {
       quantidadeAtivas: ativas.length,
       totalMensal,
@@ -39,7 +39,7 @@ export class CalculadoraDePainel {
 
   private porCategoria(ativas: Assinatura[], total: Centavos): FatiaCategoria[] {
     const mapa = new Map<string, Centavos>();
-    for (const a of ativas) mapa.set(a.categoriaId, (mapa.get(a.categoriaId) ?? 0) + a.custoMensal());
+    for (const a of ativas) mapa.set(a.categoriaId, (mapa.get(a.categoriaId) ?? 0) + a.custoMensalEm(this.hoje));
     return [...mapa.entries()]
       .map(([categoriaId, totalMensal]) => ({ categoriaId, totalMensal, percentual: total ? Math.round((totalMensal / total) * 100) : 0 }))
       .sort((x, y) => y.totalMensal - x.totalMensal);

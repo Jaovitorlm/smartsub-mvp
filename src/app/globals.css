@@ -274,3 +274,26 @@ ul.plain { margin: 0; padding-left: 18px; font-size: .88em; line-height: 1.55; c
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 .nota-marcas { font-size: .74em; color: var(--muted); text-align: center; margin: 12px 4px 0; line-height: 1.35; }
+
+/* Dicas e lembretes (várias faturas, outros cartões) */
+.dica { display: flex; flex-direction: column; gap: 4px; background: var(--teal-soft); color: var(--ink); border-radius: 16px; padding: 12px 14px; font-size: .9em; line-height: 1.45; text-decoration: none; }
+.dica ul { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.dica.link span { color: var(--muted); }
+.dica.link:hover { outline: 1.5px solid var(--teal); }
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.checklist li { display: flex; align-items: center; gap: 10px; }
+.checklist label { flex: 1; display: flex; align-items: flex-start; gap: 10px; min-width: 0; cursor: pointer; }
+.checklist input[type="checkbox"] { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.checklist.lugares li { background: var(--surface); border-radius: 16px; padding: 12px 14px; }
+.checklist label b { display: block; }
+.checklist label small { display: block; color: var(--muted); font-size: .85em; line-height: 1.4; margin-top: 2px; }
+.icon-btn { background: none; border: 0; color: var(--muted); padding: 6px; border-radius: 10px; cursor: pointer; display: grid; place-items: center; }
+.icon-btn:hover { background: var(--teal-soft); color: var(--ink); }
+.btn.sm { padding: 6px 12px; font-size: .85em; flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.incluidos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.incluidos span { font-size: .78em; background: var(--teal-soft); color: var(--teal-d); border-radius: 20px; padding: 2px 8px; font-weight: 700; }
+.contraste .dica { background: #fff; border: 2px solid #000; }
+.contraste .incluidos span { background: #000; color: #fff; }
+.field.check { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; cursor: pointer; font-size: .92em; }
+.field.check input { width: 18px; height: 18px; min-height: 0; padding: 0; margin-top: 2px; flex: none; }
+.field.check small { display: block; color: var(--muted); font-size: .88em; line-height: 1.4; margin-top: 2px; }

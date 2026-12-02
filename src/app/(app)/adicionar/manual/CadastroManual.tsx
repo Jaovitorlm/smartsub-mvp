@@ -1,4 +1,5 @@
 "use client";
+import { INCLUIDOS_SUGERIDOS } from "@/domain/catalogo";
 import { useFormulario } from "@/components/useFormulario";
 import { useState } from "react";
 import { cadastrarAssinatura } from "@/app/acoes";
@@ -77,6 +78,15 @@ export function CadastroManual({ servicos, categorias, hoje, antecedenciaPadrao 
             {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>
         </div>
+        <div className="field full">
+          <label htmlFor="m-inc">Inclui (opcional)</label>
+          <input id="m-inc" name="incluidos" defaultValue={(s && INCLUIDOS_SUGERIDOS[s.id]?.join(", ")) ?? ""} placeholder="Ex.: Disney+, Prime Video" maxLength={200} aria-describedby="m-inc-d" aria-invalid={estado?.campo === "incluidos"} />
+          <span id="m-inc-d" className="hint muted">Serviços que vêm junto neste plano, sem cobrança própria. Separe por vírgula.</span>
+        </div>
+        <label className="field full check">
+          <input type="checkbox" name="periodoGratuito" defaultChecked={false} />
+          <span>Estou no período grátis <small>A data acima é a primeira cobrança. Até lá, não entra no total do mês.</small></span>
+        </label>
         <div className="field full">
           <label htmlFor="m-alerta">Avisar</label>
           <select id="m-alerta" name="antecedencia" defaultValue={String(antecedenciaPadrao)}>

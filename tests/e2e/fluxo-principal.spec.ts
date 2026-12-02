@@ -52,6 +52,7 @@ test("fluxo completo: cadastro manual, fatura, painel, cancelamento e exclusão"
   // UC04/UC05: importar fatura (PDF com texto)
   // UC04 com PDF protegido por senha (como os do C6): pede a senha, recusa a errada e abre com a certa.
   await page.goto("/adicionar/fatura");
+  await expect(page.getByTestId("dica-varias")).toContainText("Vários meses do mesmo cartão");
   await page.getByTestId("arquivo-fatura").setInputFiles(path.join(__dirname, "..", "fixtures", "fatura-exemplo-senha.pdf"));
   await expect(page.getByTestId("pedir-senha")).toBeVisible();
   await page.getByLabel("Senha do PDF").fill("00000");
@@ -81,6 +82,27 @@ test("fluxo completo: cadastro manual, fatura, painel, cancelamento e exclusão"
   await page.getByTestId("confirmar-cancelamento").click();
   await expect(page).toHaveURL(/relatorios/);
   await expect(page.getByTestId("economia-anual")).toContainText("R$ 322,80");
+
+  // Serviços incluídos e período grátis: Meli+ (inclui Disney+) ainda no período grátis não soma no total.
+  await page.goto("/adicionar/manual");
+  await page.getByRole("button", { name: "Meli+", exact: true }).click();
+  await expect(page.getByLabel("Inclui (opcional)")).toHaveValue("Disney+");
+  await page.getByLabel("Valor (R$)").fill("19,00");
+  await page.getByLabel("Próxima cobrança").fill("2099-01-10");
+  await page.getByRole("checkbox", { name: /Estou no período grátis/ }).check();
+  await page.getByRole("button", { name: "Salvar assinatura" }).click();
+  await expect(page).toHaveURL(/\?salvo=1/);
+  await expect(page.getByTestId("total-mensal")).toContainText("R$ 116,70"); // 143,60 - YouTube 26,90; Meli+ ainda grátis
+  await page.getByTestId("item-assinatura").filter({ hasText: "Meli+" }).click();
+  await expect(page.getByTestId("incluidos")).toContainText("Inclui Disney+");
+  await expect(page.getByText(/grátis até/)).toBeVisible();
+
+  // Onde mais procurar: lembrete de cartões (fica só no aparelho) e lojas oficiais
+  await page.goto("/adicionar/onde-procurar");
+  await expect(page.getByTestId("lugares").getByRole("listitem")).toHaveCount(7);
+  await page.getByLabel("Apelido do cartão").fill("Cartão teste");
+  await page.getByRole("button", { name: "Adicionar" }).click();
+  await expect(page.getByRole("link", { name: "Ler a fatura que falta" })).toBeVisible();
 
   // UC13: excluir conta e dados (limpa o usuário de teste)
   await page.goto("/perfil");

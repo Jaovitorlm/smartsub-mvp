@@ -101,7 +101,7 @@ export function CartaoCancelamento({ assinaturaId, nome, instrucoes }: { assinat
 }
 
 /** UC06: editar assinatura. */
-export function FormEdicao(p: { id: string; valor: string; dataInicio: string; periodicidade: string; categoriaId: string; antecedencia: number; categorias: Categoria[] }) {
+export function FormEdicao(p: { id: string; valor: string; dataInicio: string; periodicidade: string; categoriaId: string; antecedencia: number; incluidos: string[]; periodoGratuito: boolean; categorias: Categoria[] }) {
   const [estado, acao, pendente] = useFormulario(editarAssinatura);
   return (
     <form onSubmit={acao} className="fields" noValidate>
@@ -131,6 +131,16 @@ export function FormEdicao(p: { id: string; valor: string; dataInicio: string; p
         <label htmlFor="e-alerta">Avisar</label>
         <select id="e-alerta" name="antecedencia" defaultValue={String(p.antecedencia)}><OpcoesAntecedencia /></select>
       </div>
+      <div className="field full">
+        <label htmlFor="e-inc">Inclui (opcional)</label>
+        <input id="e-inc" name="incluidos" defaultValue={p.incluidos.join(", ")} placeholder="Ex.: Disney+, Prime Video" maxLength={200} aria-describedby="e-inc-d" aria-invalid={estado?.campo === "incluidos"} />
+        <span id="e-inc-d" className="hint muted">Serviços que vêm junto neste plano, sem cobrança própria. Separe por vírgula.</span>
+      </div>
+      <label className="field full check">
+        <input type="checkbox" name="periodoGratuito" defaultChecked={p.periodoGratuito} />
+        <span>Estou no período grátis <small>A data acima é a primeira cobrança. Até lá, não entra no total do mês.</small></span>
+      </label>
+
       <div className="full stack">
         {estado?.erro && <p className="err" role="alert">{estado.erro}</p>}
         {estado?.ok && <p className="ok-msg" role="status">{estado.ok}</p>}

@@ -23,9 +23,23 @@ export interface DadosAssinatura {
   situacao: SituacaoAssinatura;
   encerradaEm: DataISO | null;
   criadaEm?: string;
+  /** Serviços que vêm junto, sem cobrança própria (ex.: Meli+ inclui Disney+; Prime inclui Prime Video). */
+  incluidos?: string[];
+  /** Ainda no período grátis: a primeira cobrança é em dataInicio. Até lá não entra no total. */
+  periodoGratuito?: boolean;
 }
 
+const MAX_INCLUIDOS = 8;
+
 export type NovaAssinatura = Omit<DadosAssinatura, "id" | "situacao" | "encerradaEm" | "criadaEm">;
+
+/** Normaliza a lista de serviços incluídos: tira vazios, espaços e repetidos. */
+export function normalizarIncluidos(lista: string[] | undefined | null): string[] {
+  const vistos = new Set<string>();
+  return (lista ?? [])
+    .map((s) => s.replace(/\s+/g, " ").trim())
+    .filter((s) => s && !vistos.has(s.toLowerCase()) && vistos.add(s.toLowerCase()));
+}
 
 /**
  * Entidade central do modelo: o contrato recorrente que o usuário acompanha.
@@ -36,7 +50,10 @@ export class Assinatura {
 
   /** Cria uma assinatura nova, validando as regras de cadastro (UC03 passo 3). */
   static criar(id: string, nova: NovaAssinatura): Assinatura {
-    const a = new Assinatura({ ...nova, id, nome: nova.nome.trim(), situacao: "ativa", encerradaEm: null });
+    const a = new Assinatura({
+      ...nova, id, nome: nova.nome.trim(), situacao: "ativa", encerradaEm: null,
+      incluidos: normalizarIncluidos(nova.incluidos), periodoGratuito: nova.periodoGratuito ?? false,
+    });
     a.validar();
     return a;
   }
@@ -58,6 +75,13 @@ export class Assinatura {
   get situacao() { return this.dados.situacao; }
   get encerradaEm() { return this.dados.encerradaEm; }
   get estaAtiva() { return this.dados.situacao === "ativa"; }
+  get incluidos() { return this.dados.incluidos ?? []; }
+  get periodoGratuito() { return this.dados.periodoGratuito ?? false; }
+
+  /** Ainda não houve cobrança: está no período grátis e a primeira cobrança é depois de hoje. */
+  emPeriodoGratuito(hoje: DataISO): boolean {
+    return this.periodoGratuito && diferencaEmDias(hoje, this.dados.dataInicio) > 0;
+  }
 
   paraDados(): DadosAssinatura {
     return { ...this.dados };
@@ -73,6 +97,9 @@ export class Assinatura {
     if (!ehDataValida(d.dataInicio)) throw new ErroDeValidacao("Informe uma data de cobrança válida.", "dataInicio");
     if (!(ANTECEDENCIAS_PERMITIDAS as readonly number[]).includes(d.antecedenciaAlertaDias)) throw new ErroDeValidacao("Antecedência do alerta inválida.", "antecedencia");
     if (!d.categoriaId) throw new ErroDeValidacao("Escolha uma categoria.", "categoria");
+    const inc = d.incluidos ?? [];
+    if (inc.length > MAX_INCLUIDOS) throw new ErroDeValidacao(`Informe no máximo ${MAX_INCLUIDOS} serviços incluídos.`, "incluidos");
+    if (inc.some((s) => s.length > 40)) throw new ErroDeValidacao("Cada serviço incluído deve ter no máximo 40 caracteres.", "incluidos");
   }
 
   /** Data da próxima cobrança a partir de hoje (inclusive). Regra de negócio do UC10. */
@@ -105,6 +132,15 @@ export class Assinatura {
     return this.dados.periodicidade === "anual" ? this.dados.valorCentavos : this.dados.valorCentavos * 12;
   }
 
+  /** Quanto pesa no mês HOJE: zero enquanto estiver no período grátis. Usado nos totais do painel. */
+  custoMensalEm(hoje: DataISO): Centavos {
+    return this.emPeriodoGratuito(hoje) ? 0 : this.custoMensal();
+  }
+
+  custoAnualEm(hoje: DataISO): Centavos {
+    return this.emPeriodoGratuito(hoje) ? 0 : this.custoAnual();
+  }
+
   /** Está dentro da janela de aviso configurada? (US05) */
   deveAlertar(hoje: DataISO): boolean {
     if (!this.estaAtiva) return false;
@@ -113,12 +149,13 @@ export class Assinatura {
   }
 
   /** UC06: aplica alterações e revalida. */
-  editar(alteracoes: Partial<Pick<DadosAssinatura, "nome" | "valorCentavos" | "periodicidade" | "dataInicio" | "categoriaId" | "antecedenciaAlertaDias">>): void {
+  editar(alteracoes: Partial<Pick<DadosAssinatura, "nome" | "valorCentavos" | "periodicidade" | "dataInicio" | "categoriaId" | "antecedenciaAlertaDias" | "incluidos" | "periodoGratuito">>): void {
     if (!this.estaAtiva) throw new ErroDeValidacao("Só é possível editar assinaturas ativas.");
     const anterior = this.dados;
     // Campos não informados (undefined) mantêm o valor atual.
     const definidas = Object.fromEntries(Object.entries(alteracoes).filter(([, v]) => v !== undefined));
     this.dados = { ...this.dados, ...definidas, nome: (alteracoes.nome ?? this.dados.nome).trim() };
+    if (alteracoes.incluidos !== undefined) this.dados.incluidos = normalizarIncluidos(alteracoes.incluidos);
     try {
       this.validar();
     } catch (e) {
@@ -143,6 +180,9 @@ export class Assinatura {
   mensagemDeAlerta(hoje: DataISO, valorFormatado: string): string {
     const dias = this.diasAteCobranca(hoje);
     const quando = dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `em ${dias} dias`;
+    if (this.periodoGratuito && this.proximaCobranca(hoje) === this.dados.dataInicio) {
+      return `O período grátis de ${this.nome} termina ${quando} e a primeira cobrança é de ${valorFormatado}. Deseja manter ou cancelar?`;
+    }
     return `${this.nome} renova ${quando} (${valorFormatado}). Deseja manter ou cancelar?`;
   }
 }

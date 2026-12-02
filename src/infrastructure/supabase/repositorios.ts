@@ -21,17 +21,20 @@ type LinhaAssinatura = {
   id: string; usuario_id: string; servico_id: string | null; nome: string; categoria_id: string; valor: number;
   periodicidade: "mensal" | "anual"; data_inicio: string; antecedencia_alerta_dias: number;
   situacao: "ativa" | "cancelada" | "encerrada"; encerrada_em: string | null; criada_em: string;
+  incluidos: string[] | null; periodo_gratuito: boolean | null;
 };
 const paraAssinatura = (l: LinhaAssinatura) =>
   Assinatura.restaurar({
     id: l.id, usuarioId: l.usuario_id, servicoId: l.servico_id, nome: l.nome, categoriaId: l.categoria_id, valorCentavos: l.valor,
     periodicidade: l.periodicidade, dataInicio: l.data_inicio, antecedenciaAlertaDias: l.antecedencia_alerta_dias,
     situacao: l.situacao, encerradaEm: l.encerrada_em, criadaEm: l.criada_em,
+    incluidos: l.incluidos ?? [], periodoGratuito: l.periodo_gratuito ?? false,
   });
 const paraLinha = (d: DadosAssinatura) => ({
   id: d.id, usuario_id: d.usuarioId, servico_id: d.servicoId, nome: d.nome, categoria_id: d.categoriaId, valor: d.valorCentavos,
   periodicidade: d.periodicidade, data_inicio: d.dataInicio, antecedencia_alerta_dias: d.antecedenciaAlertaDias,
   situacao: d.situacao, encerrada_em: d.encerradaEm,
+  incluidos: d.incluidos ?? [], periodo_gratuito: d.periodoGratuito ?? false,
 });
 
 export class SupabaseAssinaturas implements RepositorioDeAssinaturas {

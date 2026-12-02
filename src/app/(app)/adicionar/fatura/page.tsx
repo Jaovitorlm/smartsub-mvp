@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { limiteDeFaturasPorLeitura } from "@/application/limites";
 import { Topo } from "@/components/ui";
 import { servicosDoUsuario } from "@/infrastructure/container";
 import { tileDe } from "@/lib/apresentacao";
@@ -13,7 +14,7 @@ export default async function PaginaFatura() {
   return (
     <>
       <Topo titulo="Ler fatura" voltar="/adicionar" />
-      <LeituraDeFatura categorias={categorias} tiles={Object.fromEntries(servicos.map((x) => [x.id, tileDe(x.nome, x)]))} />
+      <LeituraDeFatura limite={limiteDeFaturasPorLeitura()} categorias={categorias} tiles={Object.fromEntries(servicos.map((x) => [x.id, tileDe(x.nome, x)]))} />
     </>
   );
 }

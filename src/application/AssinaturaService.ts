@@ -2,6 +2,7 @@ import { ANTECEDENCIA_PADRAO, Assinatura, type Periodicidade } from "@/domain/As
 import { type CandidatoAssinatura, LeitorDeFatura, type ResultadoLeitura } from "@/domain/LeitorDeFatura";
 import { interpretarValor } from "@/domain/dinheiro";
 import { ErroDeValidacao, ErroNaoEncontrado } from "@/domain/erros";
+import { limiteDeFaturasPorLeitura } from "./limites";
 import type { GeradorDeId, Relogio, RepositorioDeAssinaturas, RepositorioDeCatalogo } from "./portas";
 
 export interface EntradaAssinatura {
@@ -12,6 +13,8 @@ export interface EntradaAssinatura {
   periodicidade: Periodicidade;
   dataInicio: string;
   antecedenciaAlertaDias?: number;
+  incluidos?: string[];
+  periodoGratuito?: boolean;
 }
 
 export type ResultadoCadastro = { ok: true; assinatura: Assinatura } | { ok: false; duplicada: Assinatura };
@@ -44,6 +47,8 @@ export class AssinaturaService {
       periodicidade: e.periodicidade,
       dataInicio: e.dataInicio,
       antecedenciaAlertaDias: e.antecedenciaAlertaDias ?? ANTECEDENCIA_PADRAO,
+      incluidos: e.incluidos,
+      periodoGratuito: e.periodoGratuito,
     });
     await this.assinaturas.salvar(nova);
     return { ok: true, assinatura: nova };
@@ -51,24 +56,34 @@ export class AssinaturaService {
 
   /** UC04 passos 2–3: interpreta o texto extraído da fatura e marca o que já está cadastrado. */
   async lerFatura(usuarioId: string, texto: string): Promise<ResultadoLeitura & { jaCadastradas: string[] }> {
-    if (!texto || texto.trim().length < 10) throw new ErroDeValidacao("Não foi possível ler texto neste arquivo. Tente outra foto, com boa luz, ou cadastre manualmente.");
+    return this.lerFaturas(usuarioId, [texto]);
+  }
+
+  /** Várias faturas de uma vez: meses do mesmo cartão (recorrência, planos anuais) ou um mês de cada cartão. */
+  async lerFaturas(usuarioId: string, textos: string[]): Promise<ResultadoLeitura & { jaCadastradas: string[] }> {
+    const limite = limiteDeFaturasPorLeitura();
+    if (textos.length > limite) throw new ErroDeValidacao(`Envie no máximo ${limite} faturas por vez.`);
+    const validos = textos.filter((t) => t && t.trim().length >= 10);
+    if (validos.length === 0) throw new ErroDeValidacao("Não foi possível ler texto neste arquivo. Tente outra foto, com boa luz, ou cadastre manualmente.");
     const leitor = new LeitorDeFatura(await this.catalogo.listarServicos(), this.relogio.hoje());
-    const resultado = leitor.ler(texto);
+    const resultado = leitor.lerVarias(validos);
     const ativas = (await this.assinaturas.listarDoUsuario(usuarioId)).filter((a) => a.estaAtiva);
-    const jaCadastradas: string[] = [];
-    resultado.candidatos = resultado.candidatos.filter((c) => {
+    const jaCadastradas = new Set<string>();
+    const novo = (c: CandidatoAssinatura) => {
       const dup = ativas.find((a) => (c.servicoId && a.servicoId === c.servicoId) || a.nome.toLowerCase() === c.nome.toLowerCase());
-      if (dup) jaCadastradas.push(dup.nome);
+      if (dup) jaCadastradas.add(dup.nome);
       return !dup;
-    });
-    return { ...resultado, jaCadastradas };
+    };
+    resultado.candidatos = resultado.candidatos.filter(novo);
+    resultado.possiveis = resultado.possiveis.filter(novo);
+    return { ...resultado, jaCadastradas: [...jaCadastradas] };
   }
 
   /**
    * UC04 passo 6 + UC05: registra só os itens conferidos pelo usuário.
    * Valida todos antes de salvar qualquer um (tudo ou nada).
    */
-  async importarConferidas(usuarioId: string, itens: (Pick<CandidatoAssinatura, "servicoId" | "nome" | "categoriaId"> & { valor: string; dataCobranca: string })[]): Promise<Assinatura[]> {
+  async importarConferidas(usuarioId: string, itens: (Pick<CandidatoAssinatura, "servicoId" | "nome" | "categoriaId"> & { valor: string; dataCobranca: string; periodicidade?: Periodicidade })[]): Promise<Assinatura[]> {
     if (itens.length === 0) throw new ErroDeValidacao("Selecione pelo menos uma assinatura para salvar.");
     const usuario = usuarioId;
     const novas = itens.map((it, i) => {
@@ -80,7 +95,7 @@ export class AssinaturaService {
         nome: it.nome,
         categoriaId: it.categoriaId,
         valorCentavos: valor.centavos,
-        periodicidade: "mensal",
+        periodicidade: it.periodicidade ?? "mensal",
         dataInicio: it.dataCobranca,
         antecedenciaAlertaDias: ANTECEDENCIA_PADRAO,
       });
@@ -111,6 +126,8 @@ export class AssinaturaService {
       dataInicio: e.dataInicio,
       categoriaId: e.categoriaId,
       antecedenciaAlertaDias: e.antecedenciaAlertaDias,
+      incluidos: e.incluidos,
+      periodoGratuito: e.periodoGratuito,
     });
     await this.assinaturas.salvar(a);
     return a;
