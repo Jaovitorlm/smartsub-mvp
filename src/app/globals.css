@@ -96,15 +96,15 @@ h2.page { margin: 4px 0 14px; font-size: 1.35em; font-weight: 800; }
 .total .val small { font-size: .48em; font-weight: 600; color: var(--muted); }
 .total .yr { font-size: .85em; color: var(--muted); }
 .legend { grid-column: 1/-1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 8px 0 0; padding: 0; list-style: none; }
-.legend a { display: flex; align-items: center; gap: 8px; font-size: .9em; padding: 4px 6px; margin: 0 -6px; border-radius: 9px; color: inherit; text-decoration: none; }
-.legend a:hover { background: #F1F6F5; }
-.legend a.on { background: var(--teal-soft); font-weight: 700; }
-.legend a.dim { opacity: .5; }
+.legend a, .legend button { width: 100%; border: 0; background: none; font: inherit; cursor: pointer; text-align: left; transition: background-color .2s, opacity .2s; display: flex; align-items: center; gap: 8px; font-size: .9em; padding: 4px 6px; margin: 0 -6px; border-radius: 9px; color: inherit; text-decoration: none; }
+.legend a:hover, .legend button:hover { background: #F1F6F5; }
+.legend a.on, .legend button.on { background: var(--teal-soft); font-weight: 700; }
+.legend a.dim, .legend button.dim { opacity: .5; }
 .legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .legend em { font-style: normal; margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .92em; }
 
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { display: inline-flex; align-items: center; gap: 6px; font-size: .82em; font-weight: 800; color: var(--teal-d); background: var(--surface); border: 1.5px solid var(--line); border-radius: 20px; padding: 6px 11px; text-decoration: none; min-height: 34px; }
+.chip { font-family: inherit; cursor: pointer; transition: background-color .2s, border-color .2s; display: inline-flex; align-items: center; gap: 6px; font-size: .82em; font-weight: 800; color: var(--teal-d); background: var(--surface); border: 1.5px solid var(--line); border-radius: 20px; padding: 6px 11px; text-decoration: none; min-height: 34px; }
 .chip.on { background: var(--teal-soft); border-color: var(--teal); }
 
 /* Alerta urgente */
@@ -311,6 +311,10 @@ dialog.modal.feedback .field > span { font-size: .82em; font-weight: 800; color:
 .admin-foto { width: 100%; border-radius: 14px; border: 1.5px solid var(--line); }
 .contexto { font-size: .8em; color: var(--muted); display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; word-break: break-word; }
 
+/* Painel: troca de filtro/ordem sem recarregar, com animação curta */
+.aparece { animation: entra-suave .22s ease-out both; }
+.lista-anim > * { animation: entra-suave .26s ease-out both; }
+.rosca-fatia { transition: stroke-width .3s ease, opacity .3s ease; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 .nota-marcas { font-size: .74em; color: var(--muted); text-align: center; margin: 12px 4px 0; line-height: 1.35; }

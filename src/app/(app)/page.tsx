@@ -1,11 +1,11 @@
 import Link from "next/link";
-import type { CriterioOrdenacao } from "@/domain/Painel";
-import { formatarBRL } from "@/domain/dinheiro";
+import { CalculadoraDePainel, type CriterioOrdenacao } from "@/domain/Painel";
 import { Icone, Logo } from "@/components/icones";
 import { Aviso } from "@/components/Aviso";
-import { ItemAssinatura, Rosca, Tile } from "@/components/ui";
+import { Tile } from "@/components/ui";
 import { servicosDoUsuario } from "@/infrastructure/container";
-import { agruparExtras, mapas, paraVM } from "@/lib/apresentacao";
+import { mapas, paraVM } from "@/lib/apresentacao";
+import { PainelInterativo } from "./PainelInterativo";
 
 const ORDENS: [CriterioOrdenacao, string][] = [["vencimento", "Vencimento"], ["valor", "Maior valor"], ["alfabetica", "A–Z"]];
 
@@ -27,16 +27,14 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const n = painel.resumo.quantidadeAtivas;
   const urgente = painel.alertas[0] ? vm(painel.alertas[0]) : null;
   const filtro = sp.cat && painel.resumo.porCategoria.some((c) => c.categoriaId === sp.cat) ? sp.cat : undefined;
-  // Com uma categoria selecionada, o card mostra o gasto dela (e quanto representa do total).
-  const fatia = filtro ? painel.resumo.porCategoria.find((c) => c.categoriaId === filtro) : undefined;
-  const gastoMensal = fatia ? fatia.totalMensal : painel.resumo.totalMensal;
-  const gastoAnual = filtro ? painel.ativas.filter((a) => a.categoriaId === filtro).reduce((t, a) => t + a.custoAnualEm(painel.hoje), 0) : painel.resumo.totalAnual;
-  const lista = agruparExtras(painel.ativas.filter((a) => !filtro || a.categoriaId === filtro)).map(vm);
-  const qs = (o: Record<string, string | undefined>) => {
-    const p = new URLSearchParams(Object.entries({ ordem, cat: filtro, ...o }).filter(([, v]) => v && !(v === "vencimento")) as [string, string][]);
-    const t = p.toString();
-    return t ? `/?${t}` : "/";
-  };
+  // Tudo o que o filtro e a ordenação precisam vai pronto para o aparelho (ver PainelInterativo).
+  const calc = new CalculadoraDePainel(painel.hoje);
+  const ordens = Object.fromEntries(ORDENS.map(([k]) => [k, calc.ordenar(painel.ativas, k).map((a) => a.id)])) as Record<CriterioOrdenacao, string[]>;
+  const itens = painel.ativas.map((a) => ({ vm: vm(a), categoriaId: a.categoriaId, principalId: a.extraDe }));
+  const categoriasDoPainel = painel.resumo.porCategoria.map((c) => ({
+    id: c.categoriaId, nome: cats.get(c.categoriaId)?.nome ?? c.categoriaId, cor: cats.get(c.categoriaId)?.cor ?? "#ccc", mensal: c.totalMensal, percentual: c.percentual,
+    anual: painel.ativas.filter((a) => a.categoriaId === c.categoriaId).reduce((t, a) => t + a.custoAnualEm(painel.hoje), 0),
+  }));
 
   return (
     <>
@@ -67,7 +65,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           </div>
         </div>
       ) : (
-        <div className="stack">
+        <PainelInterativo totalMensal={painel.resumo.totalMensal} totalAnual={painel.resumo.totalAnual} categorias={categoriasDoPainel} itens={itens} ordens={ordens} inicial={{ filtro, ordem }}>
           {urgente && (
             <section className="card urgent" aria-label="Próxima renovação" data-testid="alerta-urgente">
               <div className="top">
@@ -85,50 +83,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               </div>
             </section>
           )}
-
-          <section className="card total" aria-label="Total gasto">
-            <div>
-              <div className="lbl">{fatia ? `Gasto com ${cats.get(fatia.categoriaId)?.nome ?? "a categoria"}` : "Total gasto por mês"}</div>
-              <div className="val" data-testid="total-mensal">{formatarBRL(gastoMensal)} <small>/ mês</small></div>
-              <div className="yr">
-                {formatarBRL(gastoAnual)} por ano
-                {fatia && <> · {fatia.percentual}% do total</>}
-              </div>
-            </div>
-            <Rosca
-              selecionada={filtro}
-              fatias={painel.resumo.porCategoria.map((c) => ({ id: c.categoriaId, nome: cats.get(c.categoriaId)?.nome ?? c.categoriaId, cor: cats.get(c.categoriaId)?.cor ?? "#ccc", valor: c.totalMensal, rotulo: formatarBRL(c.totalMensal) }))}
-            />
-            <ul className="legend">
-              {painel.resumo.porCategoria.map((c) => (
-                <li key={c.categoriaId}>
-                  <Link className={filtro === c.categoriaId ? "on" : filtro ? "dim" : ""} href={filtro === c.categoriaId ? qs({ cat: undefined }) : qs({ cat: c.categoriaId })} aria-pressed={filtro === c.categoriaId}>
-                    <i style={{ background: cats.get(c.categoriaId)?.cor }} />
-                    {cats.get(c.categoriaId)?.nome}
-                    <em>{c.percentual}%</em>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      )}
-
-      {n > 0 && (
-        <>
-          <div className="section-h">
-            <h2>{filtro ? `${cats.get(filtro)?.nome}` : "Suas assinaturas"}</h2>
-            {filtro ? <Link className="chip on" href={qs({ cat: undefined })}><Icone nome="x" tamanho={14} traco={2.5} /> Limpar</Link> : <small>toque na legenda para filtrar</small>}
-          </div>
-          <div className="chips" role="group" aria-label="Ordenar por" style={{ marginBottom: 10 }}>
-            {ORDENS.map(([k, t]) => (
-              <Link key={k} className={`chip ${ordem === k ? "on" : ""}`} href={qs({ ordem: k })} aria-pressed={ordem === k}>{t}</Link>
-            ))}
-          </div>
-          <div className="stack" data-testid="lista-assinaturas">
-            {lista.map((a) => <ItemAssinatura key={a.id} a={a} />)}
-          </div>
-        </>
+        </PainelInterativo>
       )}
     </>
   );

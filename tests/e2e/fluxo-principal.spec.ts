@@ -71,15 +71,16 @@ test("fluxo completo: cadastro manual, fatura, painel, cancelamento e exclusão"
   // UC08: painel com total e ordenação
   await expect(page.getByTestId("item-assinatura")).toHaveCount(5);
   await expect(page.getByTestId("total-mensal")).toContainText("R$ 143,60"); // 51,90 + 26,90 + 35,00 + 5,90 + 23,90
-  await page.getByRole("link", { name: "Maior valor" }).click();
+  await page.getByRole("button", { name: "Maior valor" }).click();
   await expect(page.getByTestId("item-assinatura").first()).toContainText("Netflix");
 
   // Ao tocar numa categoria da legenda, o card mostra o gasto só dela
-  await page.locator(".legend").getByRole("link", { name: /Música/ }).click();
+  await page.locator(".legend").getByRole("button", { name: /Música/ }).click();
+  await expect(page).toHaveURL(/cat=musica/);
   await expect(page.getByText("Gasto com Música")).toBeVisible();
   await expect(page.getByTestId("total-mensal")).toContainText("R$ 50,80"); // YouTube 26,90 + Spotify 23,90
   await expect(page.getByTestId("item-assinatura")).toHaveCount(2);
-  await page.getByRole("link", { name: "Limpar" }).click();
+  await page.getByRole("button", { name: "Limpar" }).click();
   await expect(page.getByTestId("total-mensal")).toContainText("R$ 143,60");
 
   // Botão flutuante de feedback: foto da tela, marcação com o dedo e envio

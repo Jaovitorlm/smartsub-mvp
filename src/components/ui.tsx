@@ -48,7 +48,7 @@ export function Privacidade({ children, icone = "shield" }: { children: React.Re
 }
 
 /** Gráfico de rosca de gastos por categoria. Cada fatia é um link que filtra a lista (US04). */
-export function Rosca({ fatias, selecionada, tamanho = 100 }: { fatias: { id: string; nome: string; cor: string; valor: number; rotulo: string }[]; selecionada?: string; tamanho?: number }) {
+export function Rosca({ fatias, selecionada, aoSelecionar, tamanho = 100 }: { fatias: { id: string; nome: string; cor: string; valor: number; rotulo: string }[]; selecionada?: string; aoSelecionar?: (id: string) => void; tamanho?: number }) {
   const r = 36;
   const C = 2 * Math.PI * r;
   const total = fatias.reduce((s, f) => s + f.valor, 0);
@@ -61,13 +61,16 @@ export function Rosca({ fatias, selecionada, tamanho = 100 }: { fatias: { id: st
         fatias.map((f) => {
           const len = (f.valor / total) * C;
           const gap = fatias.length > 1 ? 2.2 : 0;
-          const el = (
-            <Link key={f.id} href={selecionada === f.id ? "/" : `/?cat=${f.id}`} aria-label={f.nome}>
-              <circle cx="48" cy="48" r={r} fill="none" stroke={f.cor} strokeWidth={selecionada === f.id ? 19 : 16} opacity={selecionada && selecionada !== f.id ? 0.25 : 1}
-                strokeDasharray={`${Math.max(len - gap, 0.1)} ${C}`} strokeDashoffset={-acc} transform="rotate(-90 48 48)">
-                <title>{`${f.nome}: ${f.rotulo}`}</title>
-              </circle>
-            </Link>
+          const fatia = (
+            <circle className="rosca-fatia" cx="48" cy="48" r={r} fill="none" stroke={f.cor} style={{ strokeWidth: selecionada === f.id ? 19 : 16, opacity: selecionada && selecionada !== f.id ? 0.25 : 1 }}
+              strokeDasharray={`${Math.max(len - gap, 0.1)} ${C}`} strokeDashoffset={-acc} transform="rotate(-90 48 48)">
+              <title>{`${f.nome}: ${f.rotulo}`}</title>
+            </circle>
+          );
+          const el = aoSelecionar ? (
+            <g key={f.id} role="button" tabIndex={0} aria-label={f.nome} aria-pressed={selecionada === f.id} onClick={() => aoSelecionar(f.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), aoSelecionar(f.id))}>{fatia}</g>
+          ) : (
+            <Link key={f.id} href={selecionada === f.id ? "/" : `/?cat=${f.id}`} aria-label={f.nome}>{fatia}</Link>
           );
           acc += len;
           return el;

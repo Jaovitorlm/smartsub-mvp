@@ -75,9 +75,9 @@ test("vídeo de demonstração do SmartSub", async ({ page }) => {
 
   // US04 / UC08
   await legenda(page, "US04 · Painel de gastos", "Total por mês e por ano, gráfico por categoria e a próxima renovação em destaque.", 3600);
-  await page.getByRole("link", { name: "Maior valor" }).click();
+  await page.getByRole("button", { name: "Maior valor" }).click();
   await legenda(page, "US04 · Ordenação e filtro", "Ordena por vencimento, maior valor ou A–Z, e filtra tocando na categoria.", 2400);
-  await page.locator(".legend a").first().click();
+  await page.locator(".legend button").first().click();
   await page.waitForTimeout(1500);
   await page.getByRole("link", { name: /Limpar/ }).click();
 
