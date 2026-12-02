@@ -27,6 +27,10 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const n = painel.resumo.quantidadeAtivas;
   const urgente = painel.alertas[0] ? vm(painel.alertas[0]) : null;
   const filtro = sp.cat && painel.resumo.porCategoria.some((c) => c.categoriaId === sp.cat) ? sp.cat : undefined;
+  // Com uma categoria selecionada, o card mostra o gasto dela (e quanto representa do total).
+  const fatia = filtro ? painel.resumo.porCategoria.find((c) => c.categoriaId === filtro) : undefined;
+  const gastoMensal = fatia ? fatia.totalMensal : painel.resumo.totalMensal;
+  const gastoAnual = filtro ? painel.ativas.filter((a) => a.categoriaId === filtro).reduce((t, a) => t + a.custoAnualEm(painel.hoje), 0) : painel.resumo.totalAnual;
   const lista = agruparExtras(painel.ativas.filter((a) => !filtro || a.categoriaId === filtro)).map(vm);
   const qs = (o: Record<string, string | undefined>) => {
     const p = new URLSearchParams(Object.entries({ ordem, cat: filtro, ...o }).filter(([, v]) => v && !(v === "vencimento")) as [string, string][]);
@@ -84,9 +88,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
           <section className="card total" aria-label="Total gasto">
             <div>
-              <div className="lbl">Total gasto por mês</div>
-              <div className="val" data-testid="total-mensal">{formatarBRL(painel.resumo.totalMensal)} <small>/ mês</small></div>
-              <div className="yr">{formatarBRL(painel.resumo.totalAnual)} por ano</div>
+              <div className="lbl">{fatia ? `Gasto com ${cats.get(fatia.categoriaId)?.nome ?? "a categoria"}` : "Total gasto por mês"}</div>
+              <div className="val" data-testid="total-mensal">{formatarBRL(gastoMensal)} <small>/ mês</small></div>
+              <div className="yr">
+                {formatarBRL(gastoAnual)} por ano
+                {fatia && <> · {fatia.percentual}% de {formatarBRL(painel.resumo.totalMensal)}</>}
+              </div>
             </div>
             <Rosca
               selecionada={filtro}

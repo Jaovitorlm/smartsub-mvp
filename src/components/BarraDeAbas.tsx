@@ -1,36 +1,50 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ABAS, EVENTO_INDO, indiceDaAba } from "@/lib/abas";
 import { Icone } from "./icones";
-
-const ABAS = [
-  { href: "/", rotulo: "Início", icone: "home" },
-  { href: "/calendario", rotulo: "Calendário", icone: "cal" },
-  { href: "/adicionar", rotulo: "Adicionar", icone: "plus" },
-  { href: "/relatorios", rotulo: "Relatórios", icone: "chart" },
-  { href: "/perfil", rotulo: "Perfil", icone: "user" },
-];
 
 export function BarraDeAbas() {
   const path = usePathname();
+  // A tela nova depende do servidor; enquanto ela não chega, a aba tocada já fica marcada
+  // e uma barra fina no topo mostra que o app está indo, para o toque não parecer ignorado.
+  const [indo, setIndo] = useState<string | null>(null);
+  const [vista, setVista] = useState(path);
+  if (vista !== path) {
+    // Chegou na tela nova: encerra o "indo" (ajuste de estado na renderização, sem efeito extra).
+    setVista(path);
+    setIndo(null);
+  }
+  useEffect(() => {
+    const ouvir = (e: Event) => setIndo((e as CustomEvent<string>).detail);
+    window.addEventListener(EVENTO_INDO, ouvir);
+    return () => window.removeEventListener(EVENTO_INDO, ouvir);
+  }, []);
+  const atual = indiceDaAba(indo ?? path);
+
   return (
-    <nav className="tabbar" aria-label="Navegação principal">
-      {ABAS.map((a) => {
-        const ativa = a.href === "/" ? path === "/" : path.startsWith(a.href);
-        if (a.icone === "plus")
+    <>
+      {indo && indo !== path && <div className="carregando" role="progressbar" aria-label="Carregando" />}
+      <nav className="tabbar" aria-label="Navegação principal">
+        {ABAS.map((a, i) => {
+          const ativa = i === atual;
+          const tocar = () => a.href !== path && setIndo(a.href);
+          if (a.icone === "plus")
+            return (
+              <Link key={a.href} href={a.href} onClick={tocar} className="tab add" aria-label="Adicionar assinatura">
+                <span className="plus"><Icone nome="plus" tamanho={28} traco={2.2} /></span>
+                {a.rotulo}
+              </Link>
+            );
           return (
-            <Link key={a.href} href={a.href} className="tab add" aria-label="Adicionar assinatura">
-              <span className="plus"><Icone nome="plus" tamanho={28} traco={2.2} /></span>
+            <Link key={a.href} href={a.href} onClick={tocar} className={`tab ${ativa ? "on" : ""}`} aria-current={ativa && !indo ? "page" : undefined}>
+              <Icone nome={a.icone} tamanho={24} />
               {a.rotulo}
             </Link>
           );
-        return (
-          <Link key={a.href} href={a.href} className={`tab ${ativa ? "on" : ""}`} aria-current={ativa ? "page" : undefined}>
-            <Icone nome={a.icone} tamanho={24} />
-            {a.rotulo}
-          </Link>
-        );
-      })}
-    </nav>
+        })}
+      </nav>
+    </>
   );
 }

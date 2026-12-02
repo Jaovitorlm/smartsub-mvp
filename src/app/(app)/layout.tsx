@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { ArrastarEntreAbas } from "@/components/ArrastarEntreAbas";
 import { BarraDeAbas } from "@/components/BarraDeAbas";
 import { servicosDoUsuario } from "@/infrastructure/container";
 
@@ -12,6 +13,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
     <div className={`shell ${classes}`}>
       <main className="screen">{children}</main>
       <BarraDeAbas />
+      <ArrastarEntreAbas />
     </div>
   );
 }
