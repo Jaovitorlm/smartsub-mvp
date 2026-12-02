@@ -273,6 +273,8 @@ ul.plain { margin: 0; padding-left: 18px; font-size: .88em; line-height: 1.55; c
 
 /* ── Navegação: entrada suave das telas, barra de carregamento ── */
 .transicao { min-height: 100%; }
+/* A tela entrando de lado não pode criar rolagem horizontal (no celular isso reajusta o zoom da página). */
+.screen { overflow-x: clip; }
 .transicao.entra-direita { animation: entra-direita .28s cubic-bezier(.2,.8,.2,1) both; }
 .transicao.entra-esquerda { animation: entra-esquerda .28s cubic-bezier(.2,.8,.2,1) both; }
 .transicao.entra-suave { animation: entra-suave .24s ease-out both; }
