@@ -20,7 +20,7 @@ const LOJA = ["Abra a loja onde você assinou (Google Play ou App Store)", "Entr
 
 type S = Omit<Servico, "linkComProblema" | "atualizadoEm">;
 /** Serviços com ícone oficial em public/logos (origem de cada arquivo em public/logos/FONTES.md). */
-const COM_LOGO = new Set(["netflix", "disney", "prime", "globoplay", "spotify", "youtube", "duolingo", "m365", "canva", "googleone", "gamepass", "smartfit", "chatgpt"]);
+const COM_LOGO = new Set(["netflix", "disney", "prime", "globoplay", "spotify", "youtube", "duolingo", "m365", "canva", "googleone", "gamepass", "smartfit", "chatgpt", "claude", "melimais", "canaisglobo", "icloud", "totalpass"]);
 const s = (x: S): Servico => ({ ...x, logo: COM_LOGO.has(x.id) ? `/logos/${x.id}.png` : null, linkComProblema: false, atualizadoEm: "2026-11-20" });
 
 export const SERVICOS: Servico[] = [

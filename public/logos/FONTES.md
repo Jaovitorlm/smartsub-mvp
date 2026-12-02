@@ -19,5 +19,8 @@ As marcas pertencem aos seus titulares. O SmartSub usa os ícones apenas para id
 | Xbox Game Pass | www.xbox.com (ícone do site) |
 | Smart Fit | www.smartfit.com.br (ícone do site) |
 | ChatGPT Plus | chatgpt.com (apple-touch-icon) |
-| iCloud+ | sem ícone em boa resolução: usa a sigla |
-| TotalPass | só há ícone de 48 px: usa a sigla |
+| iCloud+ | www.icloud.com (ícone do app recortado da imagem oficial de compartilhamento, og_images/icloud.png) |
+| TotalPass | cms.totalpass.com (selo oficial "TOTALPASS" recortado da imagem de compartilhamento do site, centralizado sobre o verde da marca) |
+| Claude | claude.ai (apple-touch-icon) |
+| Meli+ | http2.mlstatic.com (apple-touch-icon do mercadolivre.com.br; o Meli+ usa a marca do Mercado Livre) |
+| Canais Globo | s2-home-globo.glbimg.com (ícone de globo.com) |
