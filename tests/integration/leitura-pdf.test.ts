@@ -7,19 +7,14 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { LeitorDeFatura } from "@/domain/LeitorDeFatura";
 import { SERVICOS } from "@/infrastructure/catalogoInicial";
+import { montarLinhas, type PedacoDeTexto } from "@/infrastructure/ocr/linhasPdf";
 
 async function textoDoPdf(arquivo: string): Promise<string> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const doc = await pdfjs.getDocument({ data: new Uint8Array(readFileSync(arquivo)), useSystemFonts: false }).promise;
   const pag = await doc.getPage(1);
   const { items } = await pag.getTextContent();
-  const linhas = new Map<number, { x: number; s: string }[]>();
-  for (const it of items as { str: string; transform: number[] }[]) {
-    if (!it.str.trim()) continue;
-    const y = Math.round(it.transform[5] / 3) * 3;
-    linhas.set(y, [...(linhas.get(y) ?? []), { x: it.transform[4], s: it.str }]);
-  }
-  return [...linhas.entries()].sort((a, b) => b[0] - a[0]).map(([, p]) => p.sort((a, b) => a.x - b.x).map((q) => q.s).join(" ")).join("\n");
+  return montarLinhas(items as PedacoDeTexto[]);
 }
 
 describe("Leitura do PDF de fatura de exemplo", () => {

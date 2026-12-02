@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LeitorDeFatura } from "@/domain/LeitorDeFatura";
 import { SERVICOS } from "@/infrastructure/catalogoInicial";
+import { montarLinhas } from "@/infrastructure/ocr/linhasPdf";
 
 const leitor = new LeitorDeFatura(SERVICOS, "2026-12-02");
 
@@ -70,5 +71,50 @@ describe("LeitorDeFatura.ler (US03)", () => {
   });
   it("não duplica a mesma assinatura que aparece duas vezes", () => {
     expect(leitor.ler("02/11 NETFLIX.COM 51,90\n03/11 NETFLIX.COM 51,90").candidatos).toHaveLength(1);
+  });
+});
+
+describe("Formato Inter: compras com '- R$', pagamento com '+ R$', data '15 de jun. 2026'", () => {
+  // Linhas fictícias no formato da fatura do Banco Inter (sem dados reais).
+  const TEXTO = [
+    "12 de jun. 2026 PAGAMENTO ON LINE - + R$ 1.234,56",
+    "15 de jun. 2026 APP *LOJAEXEMPLO - R$ 399,90",
+    "24 de jun. 2026 BAR EXEMPLO - R$ 41,00",
+    "11 de abr. 2026 VIAGENS EXEMPLO LTDA (Parcela 03 de 06) - R$ 1.606,42",
+    "29 de jun. 2026 OPENAI *CHATGPT SUBSCR - R$ 99,90",
+    "30 de jun. 2026 IOF INTERNACIONAL - R$ 3,50",
+    "11 de jun. 2026 TOTALPASS - R$ 89,90",
+    "06 de jun. 2026 DL*UberRides - R$ 9,96",
+    "20 de jun. 2026 STREAMEXEMPLO ASSINAT - R$ 19,90",
+  ].join("\n");
+  const r = new LeitorDeFatura(SERVICOS, "2026-12-02").ler(TEXTO);
+
+  it("entende que o '-' é a compra (convenção da própria fatura) e encontra as assinaturas", () => {
+    expect(r.candidatos.map((c) => c.servicoId ?? c.nome)).toEqual(["chatgpt", "totalpass", "Streamexemplo Assinat"]);
+    expect(r.candidatos[0]).toMatchObject({ valorCentavos: 9990, valorTexto: "99,90", dataCobranca: "2026-06-29" });
+  });
+  it("usa o ano escrito na fatura e não deixa '. 2026' na descrição", () => {
+    expect(r.candidatos[1].dataCobranca).toBe("2026-06-11");
+    expect(r.candidatos[1].descricaoOriginal).toBe("TOTALPASS");
+  });
+  it("ignora o pagamento (+) e o IOF; parcelas e compras viram avulsos", () => {
+    expect(r.totalLancamentos).toBe(9);
+    expect(r.avulsos.map((a) => a.descricao)).toEqual(["APP *LOJAEXEMPLO", "BAR EXEMPLO", "VIAGENS EXEMPLO LTDA (Parcela 03 de 06)", "DL*UberRides"]);
+  });
+  it("na convenção comum (compras sem sinal), o '-' continua sendo crédito/estorno", () => {
+    const comum = new LeitorDeFatura(SERVICOS, "2026-12-02").ler("02/11 NETFLIX.COM 51,90\n05/11 SPOTIFY 23,90\n06/11 LOJA 10,00\n07/11 NETFLIX.COM -51,90");
+    expect(comum.candidatos.map((c) => c.servicoId)).toEqual(["netflix", "spotify"]);
+  });
+  it("marca 'C' no fim como crédito", () => {
+    const c = new LeitorDeFatura(SERVICOS, "2026-12-02").ler("02/11 NETFLIX.COM 51,90 C\n05/11 SPOTIFY 23,90\n06/11 LOJA 10,00");
+    expect(c.candidatos.map((x) => x.servicoId)).toEqual(["spotify"]);
+  });
+});
+
+describe("montarLinhas (PDF): não quebra palavras divididas pelo kerning", () => {
+  it("cola pedaços sem vão e separa os que têm espaço", () => {
+    const p = (str: string, x: number, width: number, y = 700) => ({ str, transform: [10, 0, 0, 10, x, y], width });
+    const linhas = montarLinhas([p("12 de jun. 2026", 50, 70), p("P", 130, 6), p("AGAMENTO ON LINE", 136, 80), p("+ R$ 10,00", 400, 40), p("TOTALP", 130, 35, 680), p("ASS", 165, 18, 680), p("- R$ 89,90", 400, 40, 680)]);
+    expect(linhas).toBe("12 de jun. 2026 PAGAMENTO ON LINE + R$ 10,00\nTOTALPASS - R$ 89,90");
   });
 });

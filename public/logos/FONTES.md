@@ -18,4 +18,6 @@ As marcas pertencem aos seus titulares. O SmartSub usa os ícones apenas para id
 | Google One | www.gstatic.com (logotipo oficial do produto) |
 | Xbox Game Pass | www.xbox.com (ícone do site) |
 | Smart Fit | www.smartfit.com.br (ícone do site) |
+| ChatGPT Plus | chatgpt.com (apple-touch-icon) |
 | iCloud+ | sem ícone em boa resolução: usa a sigla |
+| TotalPass | só há ícone de 48 px: usa a sigla |

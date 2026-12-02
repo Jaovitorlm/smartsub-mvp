@@ -20,7 +20,7 @@ const LOJA = ["Abra a loja onde você assinou (Google Play ou App Store)", "Entr
 
 type S = Omit<Servico, "linkComProblema" | "atualizadoEm">;
 /** Serviços com ícone oficial em public/logos (origem de cada arquivo em public/logos/FONTES.md). */
-const COM_LOGO = new Set(["netflix", "disney", "prime", "globoplay", "spotify", "youtube", "duolingo", "m365", "canva", "googleone", "gamepass", "smartfit"]);
+const COM_LOGO = new Set(["netflix", "disney", "prime", "globoplay", "spotify", "youtube", "duolingo", "m365", "canva", "googleone", "gamepass", "smartfit", "chatgpt"]);
 const s = (x: S): Servico => ({ ...x, logo: COM_LOGO.has(x.id) ? `/logos/${x.id}.png` : null, linkComProblema: false, atualizadoEm: "2026-11-20" });
 
 export const SERVICOS: Servico[] = [
@@ -50,4 +50,12 @@ export const SERVICOS: Servico[] = [
     urlCancelamento: "https://account.microsoft.com/services", passosCancelamento: ["Entre em account.microsoft.com/services", "Localize o Game Pass", "Toque em Gerenciar e depois Cancelar assinatura"], aliasesFatura: ["XBOX GAME PASS", "GAME PASS", "XBOX"] }),
   s({ id: "smartfit", nome: "Smart Fit", categoriaId: "saude", precoReferenciaCentavos: 15990, plano: "Black", sigla: "SF", corFundo: "#FFC20E", corTexto: "#1F1F1F",
     urlCancelamento: "https://www.smartfit.com.br", passosCancelamento: ["Entre no app ou site da academia", "Abra Meu plano", "Siga a opção de cancelamento indicada pela academia"], aliasesFatura: ["SMARTFIT", "SMART FIT"] }),
+  s({ id: "chatgpt", nome: "ChatGPT Plus", categoriaId: "produtividade", precoReferenciaCentavos: 9990, plano: "Plus", sigla: "GPT", corFundo: "#0D0D0D", corTexto: "#FFFFFF",
+    urlCancelamento: "https://help.openai.com/pt-BR/articles/7232927-how-do-i-cancel-my-chatgpt-plus-subscription",
+    passosCancelamento: ["Entre em chatgpt.com pelo navegador", "Toque no seu nome e abra Configurações › Conta", "Em Assinatura, toque em Gerenciar e depois em Cancelar plano", "Se assinou pelo iPhone ou Android, cancele na loja de apps"],
+    aliasesFatura: ["OPENAI", "CHATGPT", "OPENAI CHATGPT"] }),
+  s({ id: "totalpass", nome: "TotalPass", categoriaId: "saude", precoReferenciaCentavos: null, plano: null, sigla: "TP", corFundo: "#111111", corTexto: "#FFFFFF",
+    urlCancelamento: null,
+    passosCancelamento: ["Abra o app TotalPass e entre na sua conta", "Vá em Perfil e depois Meu plano", "Toque em Cancelar plano e confirme", "Se o plano é pela empresa, peça o cancelamento ao RH"],
+    aliasesFatura: ["TOTALPASS", "TOTAL PASS"] }),
 ];
