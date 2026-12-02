@@ -61,6 +61,8 @@ test("vídeo de demonstração do SmartSub", async ({ page }) => {
   // US03 / UC04 / UC05
   await page.goto("/adicionar/fatura");
   await legenda(page, "US03 · Leitura de fatura", "O PDF ou a foto da fatura é lido no próprio aparelho. O arquivo não é enviado nem guardado.");
+  await page.getByTestId("dica-varias").scrollIntoViewIfNeeded();
+  await legenda(page, "US03 · Várias faturas de uma vez", "Até 6 faturas: vários meses do mesmo cartão (pega o que se repete e planos anuais) ou uma de cada cartão. PDFs com senha também abrem.", 3800);
   await page.getByTestId("arquivo-fatura").setInputFiles(path.join(__dirname, "..", "fixtures", "fatura-exemplo.pdf"));
   await expect(page.getByTestId("resumo-leitura")).toBeVisible();
   await legenda(page, "UC05 · Conferência", "Encontrou as assinaturas, ignorou compras avulsas (iFood, Uber, Mercado Livre) e avisou que a Netflix já estava cadastrada.", 3800);
@@ -79,6 +81,28 @@ test("vídeo de demonstração do SmartSub", async ({ page }) => {
   await page.waitForTimeout(1500);
   await page.getByRole("link", { name: /Limpar/ }).click();
 
+  // Planos com extras e serviços incluídos
+  await page.goto("/adicionar/manual");
+  await page.getByRole("button", { name: "Amazon Prime", exact: true }).click();
+  await page.getByLabel("Valor (R$)").fill("166,80");
+  await page.getByLabel("Cobrança", { exact: true }).selectOption("anual");
+  await legenda(page, "Plano anual e incluídos", "Amazon Prime anual entra no total como 1/12 por mês. O Prime Video vem incluído, sem cobrança própria.", 3200);
+  await semLegenda(page);
+  await page.getByRole("button", { name: "Salvar assinatura" }).click();
+  await expect(page).toHaveURL(/salvo=1/);
+  await page.goto("/adicionar/manual");
+  await page.getByRole("button", { name: "Canais Globo", exact: true }).click();
+  await page.getByLabel("É um extra de (opcional)").scrollIntoViewIfNeeded();
+  await legenda(page, "Extras cobrados à parte", "Canais Globo é cobrado todo mês pela Amazon e só funciona com o Prime: o app já sugere ligar os dois.", 3400);
+  await semLegenda(page);
+  await page.getByRole("button", { name: "Salvar assinatura" }).click();
+  await expect(page).toHaveURL(/salvo=1/);
+  await page.getByTestId("item-assinatura").filter({ hasText: "Amazon Prime" }).first().click();
+  await page.getByTestId("extras").scrollIntoViewIfNeeded();
+  await legenda(page, "Extras cobrados à parte", "No Prime aparecem os extras e o custo somado. Se cancelar o Prime, o app avisa que o canal sai junto.", 3400);
+  await semLegenda(page);
+  await page.goto("/");
+
   // US05 / UC10 + UC11 / US06 / US07
   await page.getByTestId("item-assinatura").filter({ hasText: "YouTube Premium" }).click();
   await legenda(page, "US05 · Aviso de renovação", "Cada assinatura avisa com a antecedência escolhida (48 h por padrão), também por notificação no celular.", 3200);
@@ -91,6 +115,16 @@ test("vídeo de demonstração do SmartSub", async ({ page }) => {
   await page.getByTestId("confirmar-cancelamento").click();
   await expect(page).toHaveURL(/relatorios/);
   await legenda(page, "Relatórios", "Cancelada pelo atalho do app, a assinatura vira economia anual registrada.", 3400);
+
+  // Onde mais procurar
+  await page.goto("/adicionar/onde-procurar");
+  await legenda(page, "Onde mais procurar", "Lembrete dos cartões (só um apelido, salvo no aparelho) e links oficiais de Google Play, Apple, Amazon, Mercado Livre e PayPal.", 3600);
+  await page.getByLabel("Apelido do cartão").pressSequentially("Cartão roxo", { delay: 50 });
+  await page.getByRole("button", { name: "Adicionar" }).click();
+  await page.waitForTimeout(1200);
+  await page.getByTestId("lugares").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1800);
+  await semLegenda(page);
 
   // Calendário
   await page.goto("/calendario");
@@ -110,5 +144,5 @@ test("vídeo de demonstração do SmartSub", async ({ page }) => {
   await page.getByLabel("Digite EXCLUIR para confirmar").pressSequentially("EXCLUIR", { delay: 80 });
   await page.getByRole("button", { name: "Excluir definitivamente" }).click();
   await expect(page).toHaveURL(/entrar\?excluida=1/);
-  await legenda(page, "SmartSub", "Testado com 95 testes automatizados de unidade e integração e testes ponta a ponta, com CI/CD no GitHub Actions.", 3600);
+  await legenda(page, "SmartSub", "Testado com 131 testes automatizados de unidade e integração e testes ponta a ponta, com CI/CD no GitHub Actions.", 3600);
 });
