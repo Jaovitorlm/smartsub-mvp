@@ -57,7 +57,8 @@ export function paraVM(a: Assinatura, hoje: string, categorias: Map<string, Cate
   return {
     id: a.id,
     nome: a.nome,
-    subtitulo: [extraDe ? `extra do ${extraDe}` : s?.plano, extraDe ? null : cat.nome, a.periodicidade === "anual" ? "anual" : null, a.incluidos.length ? `inclui ${a.incluidos.join(", ")}` : null].filter(Boolean).join(" · "),
+    // O nome do plano do catálogo ("Mensal", "Anual") não pode contradizer a periodicidade escolhida.
+    subtitulo: [extraDe ? `extra do ${extraDe}` : /^(mensal|anual)$/i.test(s?.plano ?? "") ? null : s?.plano, extraDe ? null : cat.nome, a.periodicidade === "anual" ? "anual" : null, a.incluidos.length ? `inclui ${a.incluidos.join(", ")}` : null].filter(Boolean).join(" · "),
     valor: formatarBRL(a.valorCentavos),
     valorMensal: formatarBRL(a.custoMensal()),
     periodicidade: a.periodicidade,
