@@ -4,8 +4,8 @@ PWA para organizar assinaturas digitais. O usuário vê quanto gasta por mês e 
 
 Projeto de Engenharia de Software II e Gestão da Inovação (UFU). Grupo: Henrique Melo de Araújo, João Vitor Lima Magalhães e Murilo Rodrigues de Moura.
 
-- **App:** _link da Vercel_
-- **Vídeo de demonstração:** _link_
+- **App:** https://smartsub-mu.vercel.app (abra no celular e use "Adicionar à tela inicial")
+- **Vídeo de demonstração:** https://github.com/Jaovitorlm/smartsub-mvp/releases/tag/v1.0.0
 - **Arquitetura, modelo de classes e rastreabilidade:** [docs/arquitetura.md](docs/arquitetura.md)
 
 ## Funcionalidades (histórias da Entrega 1)
