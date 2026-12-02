@@ -68,7 +68,9 @@ export function Rosca({ fatias, selecionada, aoSelecionar, tamanho = 100 }: { fa
             </circle>
           );
           const el = aoSelecionar ? (
-            <g key={f.id} role="button" tabIndex={0} aria-label={f.nome} aria-pressed={selecionada === f.id} onClick={() => aoSelecionar(f.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), aoSelecionar(f.id))}>{fatia}</g>
+            // Só toque/clique: o controle acessível (teclado e leitor de tela) é a legenda logo abaixo.
+            // Sem tabIndex, a fatia não recebe foco e o navegador não desenha o contorno preto ao tocar.
+            <g key={f.id} onClick={() => aoSelecionar(f.id)}>{fatia}</g>
           ) : (
             <Link key={f.id} href={selecionada === f.id ? "/" : `/?cat=${f.id}`} aria-label={f.nome}>{fatia}</Link>
           );

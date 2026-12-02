@@ -139,7 +139,7 @@ export function BotaoFeedback() {
   return (
     <>
       <button type="button" className="fab-feedback" onClick={abrir} disabled={capturando} aria-label="Reportar problema ou dar sugestão" data-sem-captura data-testid="botao-feedback">
-        {capturando ? <span className="girando" aria-hidden="true" /> : <Icone nome="feedback" tamanho={22} />}
+        {capturando ? <span className="girando" aria-hidden="true" /> : <Icone nome="feedback" tamanho={24} />}
       </button>
 
       {obrigado && (

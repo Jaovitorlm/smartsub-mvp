@@ -19,7 +19,7 @@ const P: Record<string, React.ReactNode> = {
   flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
   logout: <path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
-  feedback: <><path d="M4 5h16v11H10l-5 4v-4H4z" /><path d="M12 8v3.5M12 13.8v.2" /></>,
+  feedback: <><path d="M21 15a2 2 0 0 1-2 2H7.5L4 20.5V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z" /><path d="M12.5 7v4M12.5 14h.01" /></>,
   undo: <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
 };
 
