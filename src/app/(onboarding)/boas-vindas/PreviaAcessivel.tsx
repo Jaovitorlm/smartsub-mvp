@@ -19,7 +19,7 @@ export function PreviaAcessivel() {
       </label>
       <div className={`${grande ? "ampliado" : ""} ${contraste ? "contraste" : ""}`} style={{ background: "var(--bg)", borderRadius: 18, padding: 10 }} aria-label="Prévia">
         <div className="item">
-          <span className="tile" style={{ background: "#141414", color: "#E50914" }}>N</span>
+          <span className="tile com-logo" aria-hidden="true">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logos/netflix.png" alt="" width={48} height={48} /></span>
           <span className="name">Netflix<small>Padrão · Streaming</small></span>
           <span className="r"><b>R$ 51,90</b><span className="soon">Renova em 2 dias</span></span>
         </div>
