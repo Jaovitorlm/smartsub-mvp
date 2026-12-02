@@ -242,6 +242,7 @@ export async function salvarServicoAdmin(_: Estado, f: FormData): Promise<Estado
       sigla: txt(f, "sigla") || txt(f, "nome").slice(0, 2).toUpperCase(),
       corFundo: txt(f, "corFundo") || "#E3F0ED",
       corTexto: txt(f, "corTexto") || "#1F5F56",
+      logo: txt(f, "logo") || null,
     });
   } catch (e) {
     return tratar(e);

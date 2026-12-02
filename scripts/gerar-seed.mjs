@@ -19,9 +19,9 @@ let sql = "-- Gerado por scripts/gerar-seed.mjs. Não edite à mão.\n\n";
 sql += "insert into public.categorias (id, nome, cor) values\n";
 sql += CATEGORIAS.map((c) => `  (${q(c.id)}, ${q(c.nome)}, ${q(c.cor)})`).join(",\n");
 sql += "\non conflict (id) do update set nome = excluded.nome, cor = excluded.cor;\n\n";
-sql += "insert into public.servicos (id, nome, categoria_id, preco_referencia, plano, url_cancelamento, passos_cancelamento, aliases_fatura, sigla, cor_fundo, cor_texto, atualizado_em) values\n";
-sql += SERVICOS.map((s) => `  (${q(s.id)}, ${q(s.nome)}, ${q(s.categoriaId)}, ${s.precoReferenciaCentavos ?? "null"}, ${q(s.plano)}, ${q(s.urlCancelamento)}, ${arr(s.passosCancelamento)}, ${arr(s.aliasesFatura)}, ${q(s.sigla)}, ${q(s.corFundo)}, ${q(s.corTexto)}, ${q(s.atualizadoEm)})`).join(",\n");
-sql += "\non conflict (id) do nothing;\n";
+sql += "insert into public.servicos (id, nome, categoria_id, preco_referencia, plano, url_cancelamento, passos_cancelamento, aliases_fatura, sigla, cor_fundo, cor_texto, logo, atualizado_em) values\n";
+sql += SERVICOS.map((s) => `  (${q(s.id)}, ${q(s.nome)}, ${q(s.categoriaId)}, ${s.precoReferenciaCentavos ?? "null"}, ${q(s.plano)}, ${q(s.urlCancelamento)}, ${arr(s.passosCancelamento)}, ${arr(s.aliasesFatura)}, ${q(s.sigla)}, ${q(s.corFundo)}, ${q(s.corTexto)}, ${q(s.logo)}, ${q(s.atualizadoEm)})`).join(",\n");
+sql += "\non conflict (id) do update set logo = coalesce(public.servicos.logo, excluded.logo);\n";
 
 writeFileSync(join(raiz, "supabase/seed.sql"), sql);
 console.log(`seed.sql gerado: ${CATEGORIAS.length} categorias, ${SERVICOS.length} serviços`);

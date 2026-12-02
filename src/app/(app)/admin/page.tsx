@@ -26,7 +26,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <FormServico
           categorias={categorias}
           inicial={sel ? {
-            id: sel.id, nome: sel.nome, categoriaId: sel.categoriaId, preco: sel.precoReferenciaCentavos ? centavosParaCampo(sel.precoReferenciaCentavos) : "",
+            logo: sel.logo ?? "", id: sel.id, nome: sel.nome, categoriaId: sel.categoriaId, preco: sel.precoReferenciaCentavos ? centavosParaCampo(sel.precoReferenciaCentavos) : "",
             plano: sel.plano ?? "", url: sel.urlCancelamento ?? "", passos: sel.passosCancelamento.join("\n"), aliases: sel.aliasesFatura.join("\n"),
             sigla: sel.sigla, corFundo: sel.corFundo, corTexto: sel.corTexto,
           } : null}

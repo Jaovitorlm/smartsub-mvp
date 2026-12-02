@@ -85,3 +85,16 @@ describe("ValidadorDeServico (UC14)", () => {
     expect(() => ValidadorDeServico.validar({ ...ok, urlCancelamento: null, passosCancelamento: ["Abra o app"] })).not.toThrow();
   });
 });
+
+describe("ValidadorDeServico: logo (uso referencial e privacidade)", () => {
+  const base = { nome: "Netflix", categoriaId: "streaming", urlCancelamento: "https://www.netflix.com/cancelplan", passosCancelamento: [] };
+  it("aceita logo servido pelo próprio app ou ausente", () => {
+    expect(() => ValidadorDeServico.validar({ ...base, logo: "/logos/netflix.png" })).not.toThrow();
+    expect(() => ValidadorDeServico.validar({ ...base, logo: null })).not.toThrow();
+  });
+  it("recusa imagem de outro domínio (vazaria o IP do usuário) e caminhos fora de /logos", () => {
+    for (const logo of ["https://cdn.exemplo.com/n.png", "//cdn.exemplo.com/n.png", "/logos/../segredo.png", "/outra/n.png", "javascript:alert(1)"]) {
+      expect(() => ValidadorDeServico.validar({ ...base, logo })).toThrow(/pasta \/logos/);
+    }
+  });
+});

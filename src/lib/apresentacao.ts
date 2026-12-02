@@ -8,6 +8,7 @@ export interface TileInfo {
   sigla: string;
   fundo: string;
   texto: string;
+  logo?: string | null;
 }
 
 export interface AssinaturaVM {
@@ -29,7 +30,7 @@ export interface AssinaturaVM {
 const PALETA = ["#2B7F72", "#5B5FC7", "#C9692E", "#1E6FA8", "#8A4FA3", "#3F7D2F"];
 
 export function tileDe(nome: string, servico?: Servico | null): TileInfo {
-  if (servico) return { sigla: servico.sigla, fundo: servico.corFundo, texto: servico.corTexto };
+  if (servico) return { sigla: servico.sigla, fundo: servico.corFundo, texto: servico.corTexto, logo: servico.logo ?? null };
   const h = [...nome].reduce((a, c) => a + c.charCodeAt(0), 0);
   const palavras = nome.trim().split(/\s+/);
   const sigla = (palavras.length > 1 ? palavras[0][0] + palavras[1][0] : nome.slice(0, 2)).toUpperCase();

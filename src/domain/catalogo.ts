@@ -22,13 +22,22 @@ export interface Servico {
   sigla: string;
   corFundo: string;
   corTexto: string;
+  /**
+   * Ícone oficial do serviço, servido pelo próprio SmartSub (ex.: "/logos/netflix.png").
+   * Uso referencial da marca, só para identificar o serviço. Sem logo, o app mostra a sigla colorida.
+   */
+  logo?: string | null;
   linkComProblema: boolean;
   atualizadoEm: DataISO | null;
 }
 
 export class ValidadorDeServico {
   /** UC14 passo 3: valida as informações de cancelamento antes de registrar. */
-  static validar(s: Pick<Servico, "nome" | "categoriaId" | "urlCancelamento" | "passosCancelamento">): void {
+  static validar(s: Pick<Servico, "nome" | "categoriaId" | "urlCancelamento" | "passosCancelamento" | "logo">): void {
+    // Só caminhos locais: carregar imagem de outro domínio entregaria o IP do usuário a terceiros (LGPD).
+    if (s.logo && !/^\/logos\/[a-z0-9-]+\.(png|webp|svg)$/.test(s.logo)) {
+      throw new ErroDeValidacao("O logo deve ser um arquivo da pasta /logos do próprio app (ex.: /logos/netflix.png).", "logo");
+    }
     if (!s.nome?.trim()) throw new ErroDeValidacao("Informe o nome do serviço.", "nome");
     if (!s.categoriaId) throw new ErroDeValidacao("Escolha uma categoria.", "categoria");
     if (s.urlCancelamento) {

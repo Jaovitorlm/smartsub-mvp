@@ -36,6 +36,7 @@ export function CadastroManual({ servicos, categorias, hoje, antecedenciaPadrao 
             Outro serviço
           </button>
         </div>
+        <p className="nota-marcas">As marcas e os logos pertencem aos seus titulares. O SmartSub não é afiliado a esses serviços.</p>
       </>
     );
   }

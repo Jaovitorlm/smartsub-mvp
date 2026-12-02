@@ -19,7 +19,9 @@ export const CATEGORIAS: Categoria[] = [
 const LOJA = ["Abra a loja onde você assinou (Google Play ou App Store)", "Entre em Assinaturas", "Escolha o serviço e toque em Cancelar assinatura"];
 
 type S = Omit<Servico, "linkComProblema" | "atualizadoEm">;
-const s = (x: S): Servico => ({ ...x, linkComProblema: false, atualizadoEm: "2026-11-20" });
+/** Serviços com ícone oficial em public/logos (origem de cada arquivo em public/logos/FONTES.md). */
+const COM_LOGO = new Set(["netflix", "disney", "prime", "globoplay", "spotify", "youtube", "duolingo", "m365", "canva", "googleone", "gamepass", "smartfit"]);
+const s = (x: S): Servico => ({ ...x, logo: COM_LOGO.has(x.id) ? `/logos/${x.id}.png` : null, linkComProblema: false, atualizadoEm: "2026-11-20" });
 
 export const SERVICOS: Servico[] = [
   s({ id: "netflix", nome: "Netflix", categoriaId: "streaming", precoReferenciaCentavos: 5190, plano: "Padrão", sigla: "N", corFundo: "#141414", corTexto: "#E50914",

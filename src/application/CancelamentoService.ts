@@ -67,6 +67,7 @@ export class CancelamentoService {
       passosCancelamento: s.passosCancelamento.map((p) => p.trim()).filter(Boolean),
       aliasesFatura: s.aliasesFatura.map((p) => p.trim()).filter(Boolean),
       urlCancelamento: s.urlCancelamento?.trim() || null,
+      logo: s.logo?.trim() || null,
       linkComProblema: false,
       atualizadoEm: this.relogio.hoje(),
     };

@@ -97,6 +97,7 @@ classDiagram
     +urlCancelamento?: string
     +passosCancelamento: string[]
     +aliasesFatura: string[]
+    +logo?: string
     +linkComProblema: boolean
     +atualizadoEm: string
   }

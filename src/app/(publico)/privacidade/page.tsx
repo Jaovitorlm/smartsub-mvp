@@ -32,6 +32,9 @@ export default function Privacidade() {
       <h2>Onde os dados ficam</h2>
       <p>Em banco de dados gerenciado (Supabase), com acesso restrito por usuário e conexão criptografada.</p>
 
+      <h2>Marcas de terceiros</h2>
+      <p>Os nomes e logos dos serviços (Netflix, Spotify e outros) pertencem aos seus titulares e aparecem só para identificar o que você assina. O SmartSub não é afiliado, patrocinado nem endossado por esses serviços. Os ícones são servidos pelo próprio SmartSub, sem carregar nada dos sites deles.</p>
+
       <p><Link href="/criar-conta">Voltar ao cadastro</Link></p>
     </article>
   );

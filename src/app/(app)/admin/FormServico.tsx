@@ -4,11 +4,11 @@ import { useFormulario } from "@/components/useFormulario";
 import { salvarServicoAdmin } from "@/app/acoes";
 import type { Categoria } from "@/domain/catalogo";
 
-type Inicial = { id: string; nome: string; categoriaId: string; preco: string; plano: string; url: string; passos: string; aliases: string; sigla: string; corFundo: string; corTexto: string };
+type Inicial = { logo: string; id: string; nome: string; categoriaId: string; preco: string; plano: string; url: string; passos: string; aliases: string; sigla: string; corFundo: string; corTexto: string };
 
 export function FormServico({ categorias, inicial }: { categorias: Categoria[]; inicial: Inicial | null }) {
   const [estado, acao, pendente] = useFormulario(salvarServicoAdmin);
-  const v = inicial ?? { id: "", nome: "", categoriaId: "outros", preco: "", plano: "", url: "", passos: "", aliases: "", sigla: "", corFundo: "#E3F0ED", corTexto: "#1F5F56" };
+  const v = inicial ?? { logo: "", id: "", nome: "", categoriaId: "outros", preco: "", plano: "", url: "", passos: "", aliases: "", sigla: "", corFundo: "#E3F0ED", corTexto: "#1F5F56" };
   return (
     <form onSubmit={acao} className="fields" noValidate>
       <input type="hidden" name="id" value={v.id} />
@@ -20,6 +20,7 @@ export function FormServico({ categorias, inicial }: { categorias: Categoria[]; 
       <div className="field"><label htmlFor="a-sigla">Sigla do ícone</label><input id="a-sigla" name="sigla" defaultValue={v.sigla} maxLength={3} /></div>
       <div className="field"><label htmlFor="a-cf">Cor de fundo</label><input id="a-cf" name="corFundo" type="color" defaultValue={v.corFundo} /></div>
       <div className="field"><label htmlFor="a-ct">Cor do texto</label><input id="a-ct" name="corTexto" type="color" defaultValue={v.corTexto} /></div>
+      <div className="field full"><label htmlFor="a-logo">Logo oficial (arquivo em /logos; vazio = usar a sigla)</label><input id="a-logo" name="logo" defaultValue={v.logo} placeholder="/logos/servico.png" /></div>
       <div className="field full"><label htmlFor="a-url">Link oficial de cancelamento (https)</label><input id="a-url" name="url" type="url" defaultValue={v.url} placeholder="https://" /></div>
       <div className="field full"><label htmlFor="a-passos">Passos de cancelamento (um por linha)</label><textarea id="a-passos" name="passos" defaultValue={v.passos} rows={4} /></div>
       <div className="field full"><label htmlFor="a-alias">Como aparece na fatura (um por linha; ~ no início = ambíguo)</label><textarea id="a-alias" name="aliases" defaultValue={v.aliases} rows={3} /></div>

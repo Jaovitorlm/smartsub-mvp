@@ -4,8 +4,9 @@ import { Icone } from "./icones";
 
 export function Tile({ tile, tamanho = "" }: { tile: TileInfo; tamanho?: "" | "lg" | "sm" }) {
   return (
-    <span className={`tile ${tamanho}`} style={{ background: tile.fundo, color: tile.texto }} aria-hidden="true">
-      {tile.sigla}
+    <span className={`tile ${tamanho} ${tile.logo ? "com-logo" : ""}`} style={tile.logo ? undefined : { background: tile.fundo, color: tile.texto }} aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element -- ícone pequeno e estático; dispensa o otimizador */}
+      {tile.logo ? <img src={tile.logo} alt="" width={68} height={68} loading="lazy" decoding="async" /> : tile.sigla}
     </span>
   );
 }

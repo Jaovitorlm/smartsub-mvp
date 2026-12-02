@@ -57,11 +57,11 @@ export class SupabaseAssinaturas implements RepositorioDeAssinaturas {
 
 type LinhaServico = {
   id: string; nome: string; categoria_id: string; preco_referencia: number | null; plano: string | null; url_cancelamento: string | null;
-  passos_cancelamento: string[]; aliases_fatura: string[]; sigla: string; cor_fundo: string; cor_texto: string; link_com_problema: boolean; atualizado_em: string | null;
+  passos_cancelamento: string[]; aliases_fatura: string[]; sigla: string; cor_fundo: string; cor_texto: string; logo: string | null; link_com_problema: boolean; atualizado_em: string | null;
 };
 const paraServico = (l: LinhaServico): Servico => ({
   id: l.id, nome: l.nome, categoriaId: l.categoria_id, precoReferenciaCentavos: l.preco_referencia, plano: l.plano, urlCancelamento: l.url_cancelamento,
-  passosCancelamento: l.passos_cancelamento ?? [], aliasesFatura: l.aliases_fatura ?? [], sigla: l.sigla, corFundo: l.cor_fundo, corTexto: l.cor_texto,
+  passosCancelamento: l.passos_cancelamento ?? [], aliasesFatura: l.aliases_fatura ?? [], sigla: l.sigla, corFundo: l.cor_fundo, corTexto: l.cor_texto, logo: l.logo,
   linkComProblema: l.link_com_problema, atualizadoEm: l.atualizado_em,
 });
 
@@ -80,7 +80,7 @@ export class SupabaseCatalogo implements RepositorioDeCatalogo {
   async salvarServico(s: Servico) {
     ok(await this.db.from("servicos").upsert({
       id: s.id, nome: s.nome, categoria_id: s.categoriaId, preco_referencia: s.precoReferenciaCentavos, plano: s.plano, url_cancelamento: s.urlCancelamento,
-      passos_cancelamento: s.passosCancelamento, aliases_fatura: s.aliasesFatura, sigla: s.sigla, cor_fundo: s.corFundo, cor_texto: s.corTexto,
+      passos_cancelamento: s.passosCancelamento, aliases_fatura: s.aliasesFatura, sigla: s.sigla, cor_fundo: s.corFundo, cor_texto: s.corTexto, logo: s.logo ?? null,
       link_com_problema: s.linkComProblema, atualizado_em: s.atualizadoEm,
     }));
   }
