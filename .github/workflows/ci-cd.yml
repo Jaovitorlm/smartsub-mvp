@@ -56,15 +56,19 @@ jobs:
       url: ${{ steps.deploy.outputs.url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm i -g vercel@latest
-      - run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-      - run: vercel build --prod --token="$VERCEL_TOKEN"
-      - id: deploy
-        run: echo "url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")" >> "$GITHUB_OUTPUT"
+      - name: Deploy via Vercel CLI (se houver VERCEL_TOKEN; senão a integração Git da Vercel já publica)
+        id: deploy
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "Sem VERCEL_TOKEN: deploy feito pela integração GitHub↔Vercel. Aguardando a publicação…"
+            sleep 90
+            echo "url=https://smartsub-mu.vercel.app" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          npm i -g vercel@latest
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          echo "url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")" >> "$GITHUB_OUTPUT"
 
   e2e:
     name: Testes ponta a ponta (Playwright) em produção
