@@ -5,6 +5,7 @@ import { AlertaService } from "@/application/AlertaService";
 import { AssinaturaService } from "@/application/AssinaturaService";
 import { CancelamentoService } from "@/application/CancelamentoService";
 import { ContaService } from "@/application/ContaService";
+import { FeedbackService } from "@/application/FeedbackService";
 import { PainelService } from "@/application/PainelService";
 import type { GeradorDeId, Relogio } from "@/application/portas";
 import { hojeEmBrasilia } from "@/domain/datas";
@@ -12,7 +13,7 @@ import { env, envServidor } from "@/lib/env";
 import { WebPushNotificador } from "./push/WebPushNotificador";
 import { clienteAdmin, clienteDoServidor } from "./supabase/clientes";
 import {
-  SupabaseAssinaturas, SupabaseCatalogo, SupabaseInscricoesPush, SupabaseNotificacoes, SupabaseReportes, SupabaseUsuarios,
+  SupabaseAssinaturas, SupabaseCatalogo, SupabaseFeedbacks, SupabaseInscricoesPush, SupabaseNotificacoes, SupabaseReportes, SupabaseUsuarios,
 } from "./supabase/repositorios";
 
 /**
@@ -41,6 +42,7 @@ export const servicosDoUsuario = cache(async () => {
     painelService: new PainelService(assinaturas, relogio),
     contaService: new ContaService(usuarios, assinaturas),
     cancelamentoService: new CancelamentoService(catalogo, assinaturas, new SupabaseReportes(db), usuarios, relogio),
+    feedbackService: new FeedbackService(new SupabaseFeedbacks(db), usuarios),
   };
 });
 

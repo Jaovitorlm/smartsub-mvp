@@ -19,6 +19,8 @@ const P: Record<string, React.ReactNode> = {
   flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
   logout: <path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  feedback: <><path d="M4 5h16v11H10l-5 4v-4H4z" /><path d="M12 8v3.5M12 13.8v.2" /></>,
+  undo: <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
 };
 
 export function Icone({ nome, tamanho = 22, traco = 2 }: { nome: keyof typeof P | string; tamanho?: number; traco?: number }) {

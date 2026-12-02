@@ -82,6 +82,21 @@ test("fluxo completo: cadastro manual, fatura, painel, cancelamento e exclusão"
   await page.getByRole("link", { name: "Limpar" }).click();
   await expect(page.getByTestId("total-mensal")).toContainText("R$ 143,60");
 
+  // Botão flutuante de feedback: foto da tela, marcação com o dedo e envio
+  await page.getByTestId("botao-feedback").click();
+  const foto = page.getByTestId("foto-feedback");
+  await expect(foto).toBeVisible();
+  const caixa = (await foto.boundingBox())!;
+  await page.mouse.move(caixa.x + 40, caixa.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(caixa.x + 120, caixa.y + 90, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByRole("button", { name: "Desfazer" })).toBeVisible();
+  await page.getByRole("button", { name: "Tenho uma sugestão" }).click();
+  await page.getByTestId("texto-feedback").fill("Teste automático: mostrar o gasto por cartão.");
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(page.getByText("Obrigado! Recebemos sua mensagem.")).toBeVisible();
+
   // UC11 / US06: como cancelar → confirmar cancelamento → economia
   await page.getByTestId("item-assinatura").filter({ hasText: "YouTube Premium" }).click();
   await expect(page.getByTestId("ir-para-cancelamento")).toHaveAttribute("href", "https://www.youtube.com/paid_memberships");

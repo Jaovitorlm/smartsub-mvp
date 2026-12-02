@@ -2,10 +2,11 @@
  * Repositórios Supabase (Postgres). Fazem só a tradução linha do banco ↔ objeto de domínio.
  * A autorização por usuário é garantida no banco (RLS); o filtro por usuario_id aqui é defesa em profundidade.
  */
+import type { NovoFeedback } from "@/domain/Feedback";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   InscricaoPush, ReporteDeLink, RepositorioDeAssinaturas, RepositorioDeCatalogo, RepositorioDeInscricoesPush,
-  RepositorioDeNotificacoes, RepositorioDeReportes, RepositorioDeUsuarios,
+  RepositorioDeFeedbacks, RepositorioDeNotificacoes, RepositorioDeReportes, RepositorioDeUsuarios, ResumoFeedback,
 } from "@/application/portas";
 import { Assinatura, type DadosAssinatura } from "@/domain/Assinatura";
 import type { Categoria, Servico } from "@/domain/catalogo";
@@ -167,6 +168,34 @@ export class SupabaseReportes implements RepositorioDeReportes {
   }
   async resolver(id: string) {
     ok(await this.db.from("reportes_link").update({ resolvido: true }).eq("id", id));
+  }
+}
+
+type LinhaFeedback = {
+  id: string; usuario_id: string; tipo: NovoFeedback["tipo"]; texto: string; rota: string; com_imagem: boolean;
+  contexto: Record<string, string> | null; criado_em: string; perfis: { nome: string } | null;
+};
+const COLUNAS_FEEDBACK = "id, usuario_id, tipo, texto, rota, com_imagem, contexto, criado_em, perfis(nome)";
+const paraResumo = (l: LinhaFeedback): ResumoFeedback => ({
+  id: l.id, usuarioId: l.usuario_id, tipo: l.tipo, texto: l.texto, rota: l.rota, comImagem: l.com_imagem,
+  contexto: l.contexto ?? {}, criadoEm: l.criado_em, nomeUsuario: l.perfis?.nome || "(sem nome)",
+});
+
+export class SupabaseFeedbacks implements RepositorioDeFeedbacks {
+  constructor(private readonly db: SupabaseClient) {}
+  async registrar(f: NovoFeedback) {
+    ok(await this.db.from("feedbacks").insert({ usuario_id: f.usuarioId, tipo: f.tipo, texto: f.texto, rota: f.rota, imagem: f.imagem, contexto: f.contexto }));
+  }
+  async listarAbertos() {
+    const r = ok(await this.db.from("feedbacks").select(COLUNAS_FEEDBACK).eq("resolvido", false).order("criado_em", { ascending: false }).limit(100)) as unknown as LinhaFeedback[];
+    return r.map(paraResumo);
+  }
+  async buscar(id: string) {
+    const r = ok(await this.db.from("feedbacks").select(`${COLUNAS_FEEDBACK}, imagem, resolvido`).eq("id", id).maybeSingle()) as unknown as (LinhaFeedback & { imagem: string | null; resolvido: boolean }) | null;
+    return r ? { ...paraResumo(r), imagem: r.imagem, resolvido: r.resolvido } : null;
+  }
+  async resolver(id: string) {
+    ok(await this.db.from("feedbacks").update({ resolvido: true }).eq("id", id));
   }
 }
 

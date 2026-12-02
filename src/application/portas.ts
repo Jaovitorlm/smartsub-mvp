@@ -4,6 +4,7 @@
  */
 import type { Assinatura } from "@/domain/Assinatura";
 import type { Categoria, Servico } from "@/domain/catalogo";
+import type { NovoFeedback } from "@/domain/Feedback";
 import type { Notificacao } from "@/domain/Notificacao";
 import type { Preferencias, Usuario } from "@/domain/Usuario";
 
@@ -45,6 +46,20 @@ export interface ReporteDeLink {
 export interface RepositorioDeReportes {
   registrar(r: ReporteDeLink): Promise<void>;
   listarAbertos(): Promise<(ReporteDeLink & { id: string; criadoEm: string; nomeServico: string })[]>;
+  resolver(id: string): Promise<void>;
+}
+
+/** Feedback salvo, como o administrador vê na lista (sem a foto, que pode ser grande). */
+export interface ResumoFeedback extends Omit<NovoFeedback, "imagem"> {
+  id: string;
+  criadoEm: string;
+  nomeUsuario: string;
+  comImagem: boolean;
+}
+export interface RepositorioDeFeedbacks {
+  registrar(f: NovoFeedback): Promise<void>;
+  listarAbertos(): Promise<ResumoFeedback[]>;
+  buscar(id: string): Promise<(ResumoFeedback & { imagem: string | null; resolvido: boolean }) | null>;
   resolver(id: string): Promise<void>;
 }
 

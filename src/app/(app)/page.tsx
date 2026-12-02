@@ -92,7 +92,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               <div className="val" data-testid="total-mensal">{formatarBRL(gastoMensal)} <small>/ mês</small></div>
               <div className="yr">
                 {formatarBRL(gastoAnual)} por ano
-                {fatia && <> · {fatia.percentual}% de {formatarBRL(painel.resumo.totalMensal)}</>}
+                {fatia && <> · {fatia.percentual}% do total</>}
               </div>
             </div>
             <Rosca

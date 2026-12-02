@@ -62,12 +62,12 @@ export function Rosca({ fatias, selecionada, tamanho = 100 }: { fatias: { id: st
           const len = (f.valor / total) * C;
           const gap = fatias.length > 1 ? 2.2 : 0;
           const el = (
-            <a key={f.id} href={selecionada === f.id ? "/" : `/?cat=${f.id}`}>
+            <Link key={f.id} href={selecionada === f.id ? "/" : `/?cat=${f.id}`} aria-label={f.nome}>
               <circle cx="48" cy="48" r={r} fill="none" stroke={f.cor} strokeWidth={selecionada === f.id ? 19 : 16} opacity={selecionada && selecionada !== f.id ? 0.25 : 1}
                 strokeDasharray={`${Math.max(len - gap, 0.1)} ${C}`} strokeDashoffset={-acc} transform="rotate(-90 48 48)">
                 <title>{`${f.nome}: ${f.rotulo}`}</title>
               </circle>
-            </a>
+            </Link>
           );
           acc += len;
           return el;

@@ -54,6 +54,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
 a { color: var(--teal-d); }
 :focus-visible { outline: 3px solid var(--peach); outline-offset: 2px; border-radius: 8px; }
+/* Sem o retângulo azul que o Chrome do Android desenha ao tocar (no gráfico ele cobria a rosca inteira).
+   Cada botão/link já tem estado próprio, e o foco por teclado continua com o contorno acima. */
+html { -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -287,6 +290,26 @@ ul.plain { margin: 0; padding-left: 18px; font-size: .88em; line-height: 1.55; c
 .tab { transition: color .15s; }
 .esqueleto { background: linear-gradient(90deg, var(--line) 25%, var(--surface) 50%, var(--line) 75%); background-size: 200% 100%; animation: esqueleto 1.2s ease-in-out infinite; border-radius: 18px; }
 @keyframes esqueleto { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ── Feedback: botão flutuante e formulário ── */
+.screen { padding-bottom: calc(var(--tabbar-h) + 84px + env(safe-area-inset-bottom)); } /* espaço para o botão não cobrir o fim da lista */
+.fab-feedback { position: fixed; z-index: 11; bottom: calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom)); right: max(14px, calc(50% - 240px + 14px));
+  width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--teal);
+  display: grid; place-items: center; box-shadow: 0 6px 18px rgba(15, 30, 28, .16); cursor: pointer; }
+.fab-feedback:active { transform: scale(.94); }
+.fab-feedback .girando { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--teal-soft); border-top-color: var(--teal); animation: girar .8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+dialog.modal.feedback { width: min(94vw, 440px); max-height: 92vh; overflow-y: auto; }
+dialog.modal.feedback form { display: flex; flex-direction: column; gap: 12px; }
+dialog.modal.feedback .field > span { font-size: .82em; font-weight: 800; color: var(--muted); }
+.segmentado { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--teal-soft); }
+.segmentado button { border: 0; border-radius: 10px; padding: 9px 6px; font: inherit; font-weight: 800; font-size: .88em; color: var(--teal-d); background: transparent; cursor: pointer; }
+.segmentado button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 4px rgba(15, 30, 28, .12); }
+.foto-feedback { display: flex; flex-direction: column; gap: 8px; }
+.foto-feedback canvas { display: block; align-self: center; width: auto; max-width: 100%; max-height: 38vh; border-radius: 14px; border: 1.5px solid var(--line); touch-action: none; cursor: crosshair; background: var(--bg); }
+.foto-feedback small { font-size: .8em; line-height: 1.4; }
+.admin-foto { width: 100%; border-radius: 14px; border: 1.5px solid var(--line); }
+.contexto { font-size: .8em; color: var(--muted); display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; word-break: break-word; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 

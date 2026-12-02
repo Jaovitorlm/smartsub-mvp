@@ -2,10 +2,11 @@
  * Implementações em memória das portas. Usadas nos testes de integração dos serviços
  * (dublês de teste do tipo "fake"), sem depender de banco real.
  */
+import type { NovoFeedback } from "@/domain/Feedback";
 import type {
   GeradorDeId, InscricaoPush, MensagemPush, Notificador, Relogio, ReporteDeLink,
   RepositorioDeAssinaturas, RepositorioDeCatalogo, RepositorioDeInscricoesPush, RepositorioDeNotificacoes,
-  RepositorioDeReportes, RepositorioDeUsuarios,
+  RepositorioDeFeedbacks, RepositorioDeReportes, RepositorioDeUsuarios,
 } from "@/application/portas";
 import { Assinatura } from "@/domain/Assinatura";
 import type { Categoria, Servico } from "@/domain/catalogo";
@@ -66,6 +67,17 @@ export class ReportesEmMemoria implements RepositorioDeReportes {
   async registrar(r: ReporteDeLink) { this.dados.push({ ...r, id: String(this.dados.length + 1), criadoEm: new Date().toISOString(), resolvido: false }); }
   async listarAbertos() { return this.dados.filter((r) => !r.resolvido).map((r) => ({ ...r, nomeServico: r.servicoId })); }
   async resolver(id: string) { const r = this.dados.find((x) => x.id === id); if (r) r.resolvido = true; }
+}
+
+export class FeedbacksEmMemoria implements RepositorioDeFeedbacks {
+  readonly dados: (NovoFeedback & { id: string; criadoEm: string; resolvido: boolean })[] = [];
+  async registrar(f: NovoFeedback) { this.dados.push({ ...f, id: String(this.dados.length + 1), criadoEm: new Date().toISOString(), resolvido: false }); }
+  private resumo(f: (typeof this.dados)[number]) {
+    return { id: f.id, usuarioId: f.usuarioId, tipo: f.tipo, texto: f.texto, rota: f.rota, contexto: f.contexto, criadoEm: f.criadoEm, nomeUsuario: f.usuarioId, comImagem: f.imagem !== null };
+  }
+  async listarAbertos() { return this.dados.filter((f) => !f.resolvido).map((f) => this.resumo(f)); }
+  async buscar(id: string) { const f = this.dados.find((x) => x.id === id); return f ? { ...this.resumo(f), imagem: f.imagem, resolvido: f.resolvido } : null; }
+  async resolver(id: string) { const f = this.dados.find((x) => x.id === id); if (f) f.resolvido = true; }
 }
 
 export class InscricoesEmMemoria implements RepositorioDeInscricoesPush {

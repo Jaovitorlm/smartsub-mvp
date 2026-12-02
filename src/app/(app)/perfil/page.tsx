@@ -41,6 +41,7 @@ export default async function Perfil() {
         <>
           <div className="section-h"><h2>Administração</h2></div>
           <Link className="opt" href="/admin"><span className="ic"><Icone nome="shield" /></span><span><b>Informações de cancelamento</b><span>Manter links e passos dos serviços e ver links reportados.</span></span></Link>
+          <Link className="opt" href="/admin/feedbacks"><span className="ic"><Icone nome="feedback" /></span><span><b>Feedbacks</b><span>Problemas e sugestões enviados pelo botão flutuante, com a foto da tela.</span></span></Link>
         </>
       )}
 

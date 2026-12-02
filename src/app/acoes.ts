@@ -277,3 +277,23 @@ export async function resolverReporteAdmin(id: string) {
   await s.cancelamentoService.resolverReporte(s.usuarioId, id);
   revalidatePath("/admin");
 }
+
+// ---------- Feedback: bug ou sugestão pelo botão flutuante ----------
+
+export async function enviarFeedback(dados: { tipo: string; texto: string; rota: string; imagem: string | null; contexto: Record<string, string> }): Promise<Estado> {
+  const s = await servicosDoUsuario();
+  try {
+    await s.feedbackService.enviar(s.usuarioId, dados);
+    revalidatePath("/admin/feedbacks");
+    return { ok: "Obrigado! Recebemos sua mensagem." };
+  } catch (e) {
+    return tratar(e);
+  }
+}
+
+export async function resolverFeedbackAdmin(id: string) {
+  const s = await servicosDoUsuario();
+  await s.feedbackService.resolver(s.usuarioId, id);
+  revalidatePath("/admin/feedbacks");
+  redirect("/admin/feedbacks");
+}

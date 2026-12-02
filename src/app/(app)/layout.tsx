@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { ArrastarEntreAbas } from "@/components/ArrastarEntreAbas";
+import { BotaoFeedback } from "@/components/BotaoFeedback";
 import { BarraDeAbas } from "@/components/BarraDeAbas";
 import { servicosDoUsuario } from "@/infrastructure/container";
 
@@ -14,6 +16,10 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
       <main className="screen">{children}</main>
       <BarraDeAbas />
       <ArrastarEntreAbas />
+      {/* Fase de testes: botão de bug/sugestão em todas as telas logadas. */}
+      <Suspense fallback={null}>
+        <BotaoFeedback />
+      </Suspense>
     </div>
   );
 }
