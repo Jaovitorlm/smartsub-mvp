@@ -50,8 +50,15 @@ test("fluxo completo: cadastro manual, fatura, painel, cancelamento e exclusão"
   await page.goto("/");
 
   // UC04/UC05: importar fatura (PDF com texto)
+  // UC04 com PDF protegido por senha (como os do C6): pede a senha, recusa a errada e abre com a certa.
   await page.goto("/adicionar/fatura");
-  await page.getByTestId("arquivo-fatura").setInputFiles(path.join(__dirname, "..", "fixtures", "fatura-exemplo.pdf"));
+  await page.getByTestId("arquivo-fatura").setInputFiles(path.join(__dirname, "..", "fixtures", "fatura-exemplo-senha.pdf"));
+  await expect(page.getByTestId("pedir-senha")).toBeVisible();
+  await page.getByLabel("Senha do PDF").fill("00000");
+  await page.getByRole("button", { name: "Abrir fatura" }).click();
+  await expect(page.locator("p[role=alert]")).toContainText("Senha incorreta");
+  await page.getByLabel("Senha do PDF").fill("12345");
+  await page.getByRole("button", { name: "Abrir fatura" }).click();
   await expect(page.getByTestId("resumo-leitura")).toContainText("Já cadastradas: Netflix");
   const candidatos = page.getByTestId("candidato");
   await expect(candidatos).toHaveCount(5); // YouTube, Canva, Smart Fit, iCloud+, Spotify

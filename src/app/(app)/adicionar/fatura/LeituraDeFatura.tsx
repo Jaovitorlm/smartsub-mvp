@@ -8,11 +8,15 @@ import { Privacidade, Tile } from "@/components/ui";
 import type { Categoria } from "@/domain/catalogo";
 import type { CandidatoAssinatura } from "@/domain/LeitorDeFatura";
 import { centavosParaCampo } from "@/domain/dinheiro";
-import { extrairTextoDoArquivo, validarArquivo } from "@/infrastructure/ocr/extrairTexto";
+import { PdfProtegido, extrairTextoDoArquivo, validarArquivo } from "@/infrastructure/ocr/extrairTexto";
 import { type TileInfo, tileDe } from "@/lib/apresentacao";
 
 type Item = CandidatoAssinatura & { incluir: boolean; valor: string; data: string };
-type Etapa = { tipo: "inicio" } | { tipo: "lendo"; texto: string; fracao: number } | { tipo: "revisao"; itens: Item[]; avulsos: string[]; jaCadastradas: string[] };
+type Etapa =
+  | { tipo: "inicio" }
+  | { tipo: "senha"; arquivo: File; incorreta: boolean }
+  | { tipo: "lendo"; texto: string; fracao: number }
+  | { tipo: "revisao"; itens: Item[]; avulsos: string[]; jaCadastradas: string[] };
 
 export function LeituraDeFatura({ categorias, tiles }: { categorias: Categoria[]; tiles: Record<string, TileInfo> }) {
   const [etapa, setEtapa] = useState<Etapa>({ tipo: "inicio" });
@@ -21,14 +25,15 @@ export function LeituraDeFatura({ categorias, tiles }: { categorias: Categoria[]
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
-  async function processar(arquivo: File) {
+  async function processar(arquivo: File, senha?: string) {
     setErro(null);
     const invalido = validarArquivo(arquivo);
     if (invalido) return setErro(invalido);
     setEtapa({ tipo: "lendo", texto: "Preparando…", fracao: 0.02 });
     try {
       // A extração acontece aqui, no navegador. Só o texto segue para identificar as assinaturas.
-      const texto = await extrairTextoDoArquivo(arquivo, (t, f) => setEtapa({ tipo: "lendo", texto: t, fracao: f }));
+      // A senha do PDF (se houver) também fica só aqui: não vai para o servidor e não é guardada.
+      const texto = await extrairTextoDoArquivo(arquivo, (t, f) => setEtapa({ tipo: "lendo", texto: t, fracao: f }), senha);
       setEtapa({ tipo: "lendo", texto: "Procurando assinaturas…", fracao: 0.97 });
       const r = await lerFatura(texto);
       if (!r.ok) {
@@ -42,9 +47,13 @@ export function LeituraDeFatura({ categorias, tiles }: { categorias: Categoria[]
         itens: r.candidatos.map((c) => ({ ...c, incluir: true, valor: c.valorCentavos !== null ? centavosParaCampo(c.valorCentavos) : c.valorTexto, data: c.dataCobranca ?? "" })),
       });
     } catch (e) {
+      if (e instanceof PdfProtegido) return setEtapa({ tipo: "senha", arquivo, incorreta: e.motivo === "incorreta" });
       console.error(e);
       setEtapa({ tipo: "inicio" });
-      setErro("Não consegui ler este arquivo. Tente uma foto mais nítida ou cadastre manualmente.");
+      const ehPdf = arquivo.type === "application/pdf" || /\.pdf$/i.test(arquivo.name);
+      setErro(ehPdf
+        ? "Não consegui ler este PDF. Confira se é a fatura do cartão ou envie um print da lista de lançamentos."
+        : "Não consegui ler esta imagem. Tente uma foto mais nítida, com a lista de lançamentos inteira, ou cadastre manualmente.");
     } finally {
       if (inputRef.current) inputRef.current.value = "";
     }
@@ -72,6 +81,9 @@ export function LeituraDeFatura({ categorias, tiles }: { categorias: Categoria[]
         <p className="muted" style={{ fontSize: ".88em", textAlign: "center" }}>Prefere digitar? <Link href="/adicionar/manual">Cadastrar manualmente</Link></p>
       </div>
     );
+
+  if (etapa.tipo === "senha")
+    return <PedirSenha arquivo={etapa.arquivo} incorreta={etapa.incorreta} aoAbrir={(s) => processar(etapa.arquivo, s)} aoCancelar={() => setEtapa({ tipo: "inicio" })} />;
 
   if (etapa.tipo === "lendo")
     return (
@@ -158,5 +170,50 @@ export function LeituraDeFatura({ categorias, tiles }: { categorias: Categoria[]
       </button>
       <button className="btn soft block" onClick={() => setEtapa({ tipo: "inicio" })}>Ler outra fatura</button>
     </div>
+  );
+}
+
+/** Fatura protegida: pede a senha e tenta abrir de novo, tudo no aparelho. */
+function PedirSenha({ arquivo, incorreta, aoAbrir, aoCancelar }: { arquivo: File; incorreta: boolean; aoAbrir: (senha: string) => void; aoCancelar: () => void }) {
+  const [senha, setSenha] = useState("");
+  const [ver, setVer] = useState(false);
+  return (
+    <form
+      className="stack"
+      data-testid="pedir-senha"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (senha) aoAbrir(senha);
+      }}
+    >
+      <div className="card">
+        <h2 style={{ marginTop: 0, display: "flex", alignItems: "center", gap: 8 }}><Icone nome="shield" tamanho={20} /> Esta fatura tem senha</h2>
+        <p className="muted" style={{ margin: "0 0 12px", lineHeight: 1.45 }}>
+          <b style={{ color: "var(--ink)" }}>{arquivo.name}</b> está protegido. Muitos bancos usam parte do CPF ou a data de nascimento.
+          A regra costuma aparecer no e-mail da fatura ou no app do banco.
+        </p>
+        <div className="field">
+          <label htmlFor="senha-pdf">Senha do PDF</label>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input
+              id="senha-pdf"
+              type={ver ? "text" : "password"}
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              autoComplete="off"
+              autoFocus
+              aria-invalid={incorreta}
+              aria-describedby={incorreta ? "senha-erro" : undefined}
+              style={{ flex: 1 }}
+            />
+            <button type="button" className="btn soft" onClick={() => setVer((v) => !v)} aria-pressed={ver}>{ver ? "Ocultar" : "Mostrar"}</button>
+          </div>
+        </div>
+        {incorreta && <p id="senha-erro" className="err" role="alert" style={{ marginBottom: 0 }}>Senha incorreta. Confira e tente de novo.</p>}
+      </div>
+      <button className="btn primary block" disabled={!senha}>Abrir fatura</button>
+      <button type="button" className="btn soft block" onClick={aoCancelar}>Escolher outro arquivo</button>
+      <Privacidade>A senha é usada só no seu aparelho para abrir o arquivo. Ela não é enviada ao SmartSub e não fica guardada.</Privacidade>
+    </form>
   );
 }

@@ -4,6 +4,9 @@
  * - PDF escaneado ou foto (.png/.jpg): OCR com Tesseract (português).
  */
 import { montarLinhas, type PedacoDeTexto } from "./linhasPdf";
+import { traduzirErroDoPdf } from "./pdfProtegido";
+
+export { PdfProtegido } from "./pdfProtegido";
 
 export type Progresso = (etapa: string, fracao: number) => void;
 
@@ -38,14 +41,24 @@ async function ocrDeImagem(fonte: Blob | HTMLCanvasElement, progresso: Progresso
   }
 }
 
-export async function extrairTextoDoArquivo(arquivo: File, progresso: Progresso): Promise<string> {
+/**
+ * @param senha senha do PDF, se a fatura for protegida. Usada só aqui, no navegador.
+ * @throws PdfProtegido quando o PDF pede senha ou a senha informada está errada.
+ */
+export async function extrairTextoDoArquivo(arquivo: File, progresso: Progresso, senha?: string): Promise<string> {
   const ehPdf = arquivo.type === "application/pdf" || /\.pdf$/i.test(arquivo.name);
   if (!ehPdf) return ocrDeImagem(arquivo, progresso);
 
   progresso("Abrindo o PDF…", 0.05);
   const pdfjs = await carregarPdfjs();
-  const tarefa = pdfjs.getDocument({ data: new Uint8Array(await arquivo.arrayBuffer()) });
-  const doc = await tarefa.promise;
+  const tarefa = pdfjs.getDocument({ data: new Uint8Array(await arquivo.arrayBuffer()), password: senha || undefined });
+  let doc;
+  try {
+    doc = await tarefa.promise;
+  } catch (e) {
+    await tarefa.destroy().catch(() => {});
+    throw traduzirErroDoPdf(e) ?? e;
+  }
   const paginas = Math.min(doc.numPages, 15); // faturas com vários cartões passam de 6 páginas
   let texto = "";
   for (let i = 1; i <= paginas; i++) {
