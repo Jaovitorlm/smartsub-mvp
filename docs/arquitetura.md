@@ -13,17 +13,18 @@ flowchart TB
     C[Server Actions — acoes.ts<br/>rota /api/cron/alertas]
   end
   subgraph Aplicação["Aplicação (casos de uso) — src/application"]
-    S[AssinaturaService · PainelService · AlertaService<br/>CancelamentoService · ContaService]
+    S[AssinaturaService · PainelService · AlertaService<br/>CancelamentoService · ContaService<br/>FeedbackService]
     P[[Portas: interfaces de repositório,<br/>Notificador, Relógio, GeradorDeId]]
   end
   subgraph Domínio["Domínio (regras de negócio) — src/domain"]
-    D[Assinatura · LeitorDeFatura · CalculadoraDePainel<br/>RegrasDeConta · ValidadorDeServico]
+    D[Assinatura · LeitorDeFatura · CalculadoraDePainel<br/>RegrasDeConta · ValidadorDeServico<br/>criarFeedback]
   end
   subgraph Infra["Infraestrutura (adaptadores) — src/infrastructure"]
     R[Repositórios Supabase/Postgres]
     M[Repositórios em memória — testes]
     W[WebPushNotificador]
     O[OCR no navegador — pdf.js + Tesseract]
+    F[Foto da tela — html-to-image, no navegador]
   end
   V --> C --> S --> D
   S --> P
@@ -31,6 +32,7 @@ flowchart TB
   M -. implementa .-> P
   W -. implementa .-> P
   V --> O
+  V --> F
 ```
 
 | Camada | Pasta | Responsabilidade | Princípio aplicado |
@@ -47,6 +49,7 @@ flowchart TB
 - Row Level Security no Postgres garante que cada usuário só leia e altere os próprios dados, mesmo que haja erro na aplicação.
 - O consentimento é obrigatório no cadastro. A exclusão da conta apaga todos os dados em cascata (UC13).
 - Papel de administrador protegido por trigger no banco: o usuário não consegue se promover.
+- A foto do feedback é tirada e reduzida **no aparelho**, e só vai se a pessoa deixar marcado "Anexar a foto". No banco, só o autor grava e só administradores leem (RLS); ela é apagada junto com a conta.
 
 ## 2. Modelo de classes (gerado a partir do código)
 
@@ -113,6 +116,17 @@ classDiagram
     +descricao: string
     +resolvido: boolean
   }
+  class Feedback {
+    +id: string
+    +usuarioId: string
+    +tipo: problema|sugestao
+    +texto: string
+    +rota: string
+    +imagem?: string
+    +contexto: aparelho, tela, versão
+    +resolvido: boolean
+    +criarFeedback(usuarioId, entrada)$ NovoFeedback
+  }
   class InscricaoPush {
     +endpoint: string
     +p256dh: string
@@ -163,6 +177,19 @@ classDiagram
     +alterarAntecedenciaPadrao(usuarioId, dias)
     +excluirConta(usuarioId)
   }
+  class FeedbackService {
+    +enviar(usuarioId, entrada)
+    +listarAbertos(adminId)
+    +detalhar(adminId, id)
+    +resolver(adminId, id)
+  }
+  class RepositorioDeFeedbacks {
+    <<interface>>
+    +registrar(f)
+    +listarAbertos()
+    +buscar(id)
+    +resolver(id)
+  }
   class RepositorioDeAssinaturas {
     <<interface>>
   }
@@ -181,6 +208,7 @@ classDiagram
   Servico "0..*" --> "1" Categoria
   Assinatura "1" --> "0..*" Notificacao : gera
   Servico "1" --> "0..*" ReporteDeLink : recebe
+  Usuario "1" --> "0..*" Feedback : envia
   LeitorDeFatura ..> Servico : usa aliases
   CalculadoraDePainel ..> Assinatura
   AssinaturaService ..> LeitorDeFatura
@@ -191,9 +219,11 @@ classDiagram
   CancelamentoService ..> RepositorioDeCatalogo
   CancelamentoService ..> ValidadorDeServico
   ContaService ..> RegrasDeConta
+  FeedbackService ..> Feedback
+  FeedbackService ..> RepositorioDeFeedbacks
 ```
 
-O modelo segue o diagrama ER da Entrega 1 (Usuário, Assinatura, Categoria, Serviço, Notificação). Foram acrescentadas `ReporteDeLink` (US07) e `InscricaoPush` (envio dos avisos ao celular).
+O modelo segue o diagrama ER da Entrega 1 (Usuário, Assinatura, Categoria, Serviço, Notificação). Foram acrescentadas `ReporteDeLink` (US07), `InscricaoPush` (envio dos avisos ao celular) e `Feedback` (bugs e sugestões dos usuários durante a validação do MVP).
 
 ## 3. Rastreabilidade: requisito → código → teste
 
@@ -202,8 +232,8 @@ O modelo segue o diagrama ER da Entrega 1 (Usuário, Assinatura, Categoria, Serv
 | **US01 / UC01**: criar conta com modo acessível | `RegrasDeConta.validarSenha/validarEmail/exigirConsentimento`, `ContaService.concluirOnboarding` | `/criar-conta`, `/boas-vindas` | `Painel-Regras.test.ts`, `servicos.test.ts`, E2E "UC01" |
 | **UC02**: entrar | Supabase Auth + `proxy.ts` | `/entrar` | E2E "rotas protegidas" |
 | **US02 / UC03**: cadastro guiado | `Assinatura.criar/validar`, `AssinaturaService.cadastrar` (detecta duplicada) | `/adicionar/manual` | `Assinatura.test.ts`, `servicos.test.ts`, E2E |
-| **US03 / UC04-UC05**: ler fatura e conferir | `LeitorDeFatura.ler`, `interpretarValor` (corrige OCR), `AssinaturaService.lerFatura/importarConferidas` | `/adicionar/fatura` | `LeitorDeFatura.test.ts`, `leitura-pdf.test.ts`, E2E |
-| **US04 / UC08**: painel de gastos | `CalculadoraDePainel.resumir/ordenar`, `PainelService.montar` | `/`, `/relatorios`, `/calendario` | `Painel-Regras.test.ts`, E2E |
+| **US03 / UC04-UC05**: ler fatura e conferir | `LeitorDeFatura.ler`, `interpretarValor` (corrige OCR), `AssinaturaService.lerFatura/importarConferidas` | `/adicionar/fatura` | `LeitorDeFatura.test.ts`, `leitura-pdf.test.ts`, E2E (inclui `fatura-pagina-lenta.spec.ts`: arquivo escolhido antes de a página carregar) |
+| **US04 / UC08**: painel de gastos | `CalculadoraDePainel.resumir/ordenar`, `PainelService.montar`; filtro por categoria e ordenação no aparelho (`PainelInterativo`), com o gasto só da categoria escolhida | `/`, `/relatorios`, `/calendario` | `Painel-Regras.test.ts`, E2E |
 | **UC06**: editar assinatura | `Assinatura.editar`, `AssinaturaService.editar` | `/assinaturas/[id]` | `servicos.test.ts` |
 | **UC07**: encerrar acompanhamento | `Assinatura.encerrarAcompanhamento` | `/assinaturas/[id]` | `Assinatura.test.ts`, `servicos.test.ts` |
 | **US05 / UC10**: aviso antes da renovação | `Assinatura.deveAlertar/mensagemDeAlerta`, `AlertaService.verificarRenovacoes` (idempotente), `WebPushNotificador`, `sw.js` | cartão de alerta no painel e push | `Assinatura.test.ts`, `servicos.test.ts` |
@@ -217,6 +247,8 @@ O modelo segue o diagrama ER da Entrega 1 (Usuário, Assinatura, Categoria, Serv
 | **Evolução**: serviços incluídos (Meli+ inclui Disney+) e período grátis | `Assinatura.incluidos/emPeriodoGratuito/custoMensalEm`, `INCLUIDOS_SUGERIDOS` | `/adicionar/manual`, `/assinaturas/[id]` | `Assinatura-incluidos.test.ts`, E2E |
 | **Evolução**: extra ligado à principal (Canais Globo → Amazon Prime): cancelar a principal leva os extras junto | `Assinatura.extraDe/vincularComoExtraDe`, `AssinaturaService.listarExtras/confirmarCancelamento`, `EXTRA_DE_SUGERIDO`, `agruparExtras` | `/adicionar/manual`, `/assinaturas/[id]`, `/` | `servicos.test.ts`, E2E |
 | **Evolução**: lembrete de cartões e lojas ("Onde mais procurar") | lista local (localStorage, sem dados no servidor) | `/adicionar/onde-procurar` | E2E |
+| **Evolução (validação do MVP)**: botão flutuante de bug/sugestão com foto da tela marcada pelo usuário | `criarFeedback` (validação), `FeedbackService.enviar/listarAbertos/detalhar/resolver`, `RepositorioDeFeedbacks`, `BotaoFeedback` | todas as telas logadas; `/admin/feedbacks` | `feedback.test.ts`, E2E |
+| **Evolução (usabilidade)**: troca de abas mais suave e por arrasto no celular | `abas.ts` (`abaVizinha`), `ArrastarEntreAbas`, `template.tsx` (animação), `loading.tsx` | Início ↔ Calendário ↔ Relatórios ↔ Perfil | `abas.test.ts`, E2E |
 
 ## 4. Estratégia de testes (pirâmide)
 
