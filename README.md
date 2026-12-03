@@ -36,7 +36,7 @@ cp .env.example .env.local      # preencha com as chaves do Supabase e as VAPID 
 npm run dev                     # http://localhost:3000
 ```
 
-Para tornar um usuário administrador, rode no SQL Editor do Supabase: `update perfis set eh_admin = true where id = '<uuid do usuário>';`
+No **seu próprio** projeto Supabase, para ter um administrador: crie a conta pelo app e rode no SQL Editor `update perfis set eh_admin = true where id = '<uuid do usuário>';`. Isso só funciona com acesso de dono ao banco. Pelo app ninguém consegue se promover: um gatilho no banco bloqueia.
 
 ## Qualidade
 

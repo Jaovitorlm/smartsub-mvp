@@ -13,12 +13,14 @@ test("UC04: fatura escolhida antes de a página carregar continua sendo lida", a
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page).toHaveURL(/adicionar/); // cadastro concluído antes de seguir
   try {
     // Segura os scripts até 3 s a partir de agora (uma janela só, para o atraso não somar entre arquivos).
     const libera = Date.now() + 3000;
     await page.route("**/_next/static/**/*.js", async (r) => { await new Promise((ok) => setTimeout(ok, Math.max(0, libera - Date.now()))); await r.continue(); });
-    await page.goto("/adicionar/fatura", { waitUntil: "commit" });
-    await page.getByTestId("arquivo-fatura").setInputFiles(path.join(__dirname, "..", "fixtures", "fatura-exemplo-senha.pdf"));
+    // O HTML chega inteiro (domcontentloaded não espera scripts assíncronos); o JavaScript continua retido.
+    await page.goto("/adicionar/fatura", { waitUntil: "domcontentloaded" });
+    await page.getByTestId("arquivo-fatura").setInputFiles(path.join(__dirname, "..", "fixtures", "fatura-exemplo-senha.pdf"), { timeout: 15_000 });
     await expect(page.getByTestId("pedir-senha")).toBeVisible({ timeout: 30_000 });
   } finally {
     await page.unrouteAll({ behavior: "ignoreErrors" });
