@@ -73,11 +73,16 @@ export function BotaoFeedback() {
       const escala = inteira.width / corpo.scrollWidth;
       const y = Math.round(window.scrollY * escala);
       const h = Math.min(Math.round(window.innerHeight * escala), inteira.height - y);
-      const k = Math.min(1, LARGURA_FINAL / inteira.width);
+      // Na largura, só a coluna do conteúdo: no computador o resto é fundo vazio e deixaria a tela minúscula na foto.
+      const area = document.querySelector("main.screen")?.getBoundingClientRect();
+      const x0 = area ? Math.max(0, Math.round((area.left + window.scrollX - 16) * escala)) : 0;
+      const x1 = area ? Math.min(inteira.width, Math.round((area.right + window.scrollX + 16) * escala)) : inteira.width;
+      const w = x1 - x0;
+      const k = Math.min(1, LARGURA_FINAL / w);
       const recorte = document.createElement("canvas");
-      recorte.width = Math.round(inteira.width * k);
+      recorte.width = Math.round(w * k);
       recorte.height = Math.round(h * k);
-      recorte.getContext("2d")!.drawImage(inteira, 0, y, inteira.width, h, 0, 0, recorte.width, recorte.height);
+      recorte.getContext("2d")!.drawImage(inteira, x0, y, w, h, 0, 0, recorte.width, recorte.height);
       foto.current = recorte;
       setTemFoto(true);
       setAnexar(true);
@@ -86,6 +91,8 @@ export function BotaoFeedback() {
     }
     setCapturando(false);
     dialogo.current?.showModal();
+    // No computador o cursor já vai para o texto (sem o anel de foco no primeiro botão); no celular não, para o teclado não cobrir a foto.
+    if (window.matchMedia("(pointer: fine)").matches) dialogo.current?.querySelector("textarea")?.focus();
   }
 
   // Desenho com o dedo (ou mouse) sobre a foto, em coordenadas da imagem.
@@ -169,7 +176,7 @@ export function BotaoFeedback() {
               </label>
               {anexar && (
                 <div className="foto-feedback">
-                  <small>{tipo === "problema" ? "Circule com o dedo onde está o problema." : "Circule com o dedo onde entraria a melhoria."}</small>
+                  <small>Circule com o <span className="so-toque">dedo</span><span className="so-clique">mouse</span> {tipo === "problema" ? "onde está o problema." : "onde entraria a melhoria."}</small>
                   <canvas ref={tela} onPointerDown={comecar} onPointerMove={mover} onPointerUp={() => (desenhando.current = false)} onPointerCancel={() => (desenhando.current = false)} aria-label="Foto da tela para marcar" data-testid="foto-feedback" />
                   {nMarcas > 0 && (
                     <div className="row2">

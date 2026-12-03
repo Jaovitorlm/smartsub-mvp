@@ -300,7 +300,11 @@ ul.plain { margin: 0; padding-left: 18px; font-size: .88em; line-height: 1.55; c
 .fab-feedback:active { transform: scale(.94); }
 .fab-feedback .girando { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--teal-soft); border-top-color: var(--teal); animation: girar .8s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
-dialog.modal.feedback { width: min(94vw, 440px); max-height: 92vh; overflow-y: auto; }
+dialog.modal.feedback { width: min(94vw, 440px); max-height: 92vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+@media (min-width: 1024px) {
+  dialog.modal.feedback { width: 540px; padding: 24px; }
+  .foto-feedback canvas { max-height: 46vh; }
+}
 dialog.modal.feedback form { display: flex; flex-direction: column; gap: 12px; }
 dialog.modal.feedback .field > span { font-size: .82em; font-weight: 800; color: var(--muted); }
 .segmentado { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--teal-soft); }
