@@ -343,3 +343,41 @@ dialog.modal.feedback .field > span { font-size: .82em; font-weight: 800; color:
 .field.check input { width: 18px; height: 18px; min-height: 0; padding: 0; margin-top: 2px; flex: none; }
 .field.check small { display: block; color: var(--muted); font-size: .88em; line-height: 1.4; margin-top: 2px; }
 .vinculo { margin: 4px 0 0; font-size: .88em; color: var(--muted); text-align: center; }
+
+/* ===== Computador (≥ 1024 px): menu lateral e painel em duas colunas. No celular nada disto se aplica. ===== */
+.tabbar-marca, .so-clique { display: none; }
+@media (min-width: 1024px) {
+  :root { --menu-w: 248px; }
+  body { background: var(--bg); }
+  .shell { max-width: none; margin: 0; padding-left: var(--menu-w); box-shadow: none; }
+  .screen { width: 100%; max-width: 760px; margin: 0 auto; padding: 32px 40px 64px; }
+  .transicao > .logo { display: none; } /* a logo já está no menu */
+
+  .tabbar { top: 0; bottom: 0; left: 0; transform: none; width: var(--menu-w); max-width: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 24px 14px; border-top: 0; border-right: 1px solid var(--line); }
+  .tabbar-marca { display: flex; order: 0; padding: 0 8px 22px; text-decoration: none; }
+  .tabbar-marca .logo { justify-content: flex-start; padding: 0; }
+  .tab { order: 2; flex-direction: row; justify-content: flex-start; gap: 12px; font-size: 15px; padding: 11px 14px; border-radius: 12px; transition: color .15s, background-color .15s; }
+  .tab:hover { background: var(--bg); color: var(--ink); }
+  .tab.on { background: var(--teal-soft); color: var(--teal-d); }
+  .tab.on::before { top: 10px; bottom: 10px; left: -14px; width: 4px; height: auto; border-radius: 0 4px 4px 0; }
+  .tab.add { order: 1; justify-content: center; gap: 8px; margin-bottom: 16px; padding: 12px 14px; background: var(--teal); color: #fff; border-radius: 14px; box-shadow: 0 6px 16px rgba(43, 127, 114, .25); }
+  .tab.add .plus { width: auto; height: auto; border: 0; margin: 0; background: none; box-shadow: none; color: inherit; }
+  .tab.add .plus svg { width: 20px; height: 20px; }
+  .tab.add:hover { background: var(--teal-d); color: #fff; }
+  .tab.add:hover .plus { background: none; color: #fff; }
+  .contraste .tabbar { border-top: 0; border-right: 2px solid #000; }
+
+  .carregando { left: var(--menu-w); translate: none; width: calc(100% - var(--menu-w)); max-width: none; }
+  .fab-feedback { right: 28px; bottom: 28px; }
+  .toast { left: calc(50% + var(--menu-w) / 2); bottom: 28px; }
+
+  .so-toque { display: none; }
+  .so-clique { display: inline; }
+}
+/* Duas colunas só quando cabem com folga; entre 1024 e 1199 px o painel segue numa coluna, ao lado do menu. */
+@media (min-width: 1200px) {
+  .screen:has(.painel-colunas) { max-width: 1160px; }
+  .painel-colunas { display: grid; grid-template-columns: minmax(340px, 420px) 1fr; gap: 32px; align-items: start; }
+  .col-resumo { position: sticky; top: 32px; }
+  .col-lista > .section-h:first-child { margin-top: 4px; }
+}

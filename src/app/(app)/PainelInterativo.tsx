@@ -43,8 +43,9 @@ export function PainelInterativo({ children, totalMensal, totalAnual, categorias
   const lista = agruparExtras(ordenados.map((i) => ({ ...i, id: i.vm.id, extraDe: i.principalId }))).map((i) => i.vm);
 
   return (
-    <>
-      <div className="stack">
+    // No celular as duas colunas empilham (igual antes); no computador ficam lado a lado (globals.css).
+    <div className="painel-colunas">
+      <div className="stack col-resumo">
         {children}
         <section className="card total" aria-label="Total gasto">
           <div key={filtro ?? "todos"} className="aparece">
@@ -70,12 +71,13 @@ export function PainelInterativo({ children, totalMensal, totalAnual, categorias
         </section>
       </div>
 
+      <div className="col-lista">
       <div className="section-h">
         <h2>{cat ? cat.nome : "Suas assinaturas"}</h2>
         {cat ? (
           <button type="button" className="chip on" onClick={() => mudar(undefined, ordem)}><Icone nome="x" tamanho={14} traco={2.5} /> Limpar</button>
         ) : (
-          <small>toque na legenda para filtrar</small>
+          <small><span className="so-toque">toque</span><span className="so-clique">clique</span> na legenda para filtrar</small>
         )}
       </div>
       <div className="chips" role="group" aria-label="Ordenar por" style={{ marginBottom: 10 }}>
@@ -90,6 +92,7 @@ export function PainelInterativo({ children, totalMensal, totalAnual, categorias
           </div>
         ))}
       </div>
-    </>
+      </div>
+    </div>
   );
 }

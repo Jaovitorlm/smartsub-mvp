@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ABAS, EVENTO_INDO, indiceDaAba } from "@/lib/abas";
-import { Icone } from "./icones";
+import { Icone, Logo } from "./icones";
 
 export function BarraDeAbas() {
   const path = usePathname();
@@ -27,6 +27,8 @@ export function BarraDeAbas() {
     <>
       {indo && indo !== path && <div className="carregando" role="progressbar" aria-label="Carregando" />}
       <nav className="tabbar" aria-label="Navegação principal">
+        {/* Só aparece no computador, quando a barra vira menu lateral. */}
+        <Link href="/" className="tabbar-marca" aria-label="SmartSub, início" tabIndex={-1}><Logo tamanho={34} /></Link>
         {ABAS.map((a, i) => {
           const ativa = i === atual;
           const tocar = () => a.href !== path && setIndo(a.href);
