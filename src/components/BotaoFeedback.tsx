@@ -73,16 +73,25 @@ export function BotaoFeedback() {
       const escala = inteira.width / corpo.scrollWidth;
       const y = Math.round(window.scrollY * escala);
       const h = Math.min(Math.round(window.innerHeight * escala), inteira.height - y);
-      // Na largura, só a coluna do conteúdo: no computador o resto é fundo vazio e deixaria a tela minúscula na foto.
+      // Na largura, só até o fim da coluna do conteúdo: à direita é fundo vazio e deixaria a tela minúscula na foto.
+      // No computador o menu lateral entra (é parte da tela); no celular a barra de abas fica de fora.
+      const menu = document.querySelector<HTMLElement>(".tabbar");
+      const comMenu = !!menu && window.matchMedia("(min-width: 1024px)").matches;
       const area = document.querySelector("main.screen")?.getBoundingClientRect();
-      const x0 = area ? Math.max(0, Math.round((area.left + window.scrollX - 16) * escala)) : 0;
+      const x0 = area && !comMenu ? Math.max(0, Math.round((area.left + window.scrollX - 16) * escala)) : 0;
       const x1 = area ? Math.min(inteira.width, Math.round((area.right + window.scrollX + 16) * escala)) : inteira.width;
       const w = x1 - x0;
       const k = Math.min(1, LARGURA_FINAL / w);
       const recorte = document.createElement("canvas");
       recorte.width = Math.round(w * k);
       recorte.height = Math.round(h * k);
-      recorte.getContext("2d")!.drawImage(inteira, x0, y, w, h, 0, 0, recorte.width, recorte.height);
+      const g = recorte.getContext("2d")!;
+      g.drawImage(inteira, x0, y, w, h, 0, 0, recorte.width, recorte.height);
+      if (comMenu) {
+        // O menu é fixo na tela: capturado à parte e desenhado no canto, igual a onde a pessoa o vê.
+        const m = await toCanvas(menu, { pixelRatio: pr, backgroundColor: getComputedStyle(menu).backgroundColor });
+        g.drawImage(m, 0, 0, m.width * k, m.height * k);
+      }
       foto.current = recorte;
       setTemFoto(true);
       setAnexar(true);
