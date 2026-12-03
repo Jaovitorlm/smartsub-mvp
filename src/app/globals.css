@@ -163,6 +163,7 @@ a.item:hover { box-shadow: 0 3px 14px rgba(30, 70, 60, .12); }
 .opt .ic { width: 48px; height: 48px; border-radius: 14px; background: var(--teal-soft); color: var(--teal); display: grid; place-items: center; flex: none; }
 .opt b { display: block; font-size: 1.05em; }
 .opt span { display: block; color: var(--muted); font-size: .88em; line-height: 1.35; margin-top: 2px; }
+.opt .badge { display: inline-block; margin: 0 0 0 6px; font-size: .64em; line-height: 1.5; padding: 2px 8px; vertical-align: 2px; }
 .badge { display: inline-block; font-size: .72em; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 20px; background: var(--peach-soft); color: var(--peach-d); vertical-align: middle; }
 .badge.ok { background: var(--teal-soft); color: var(--teal-d); }
 .badge.mute { background: #EDF0EF; color: var(--muted); }
